@@ -31,7 +31,8 @@ Hover the rim for the date, sunrise and sunset, and what's coming up.
 - **Frost on cold mornings**, which clears by mid-morning. Dun Morogh is rimed most days; Tanaris never.
 - **The season arc** under the minimap: the year from January to December, today's season, and the
   festivals (Winter Veil, Hallow's End, Midsummer and the rest). A festival that's on now glows.
-- **Real calendar**: winter is in December, and everyone running the addon shares the same date.
+- **Real calendar**: winter starts on 1 December, and everyone running the addon shares the same
+  date. Prefer the solstices? `/ims calendar astro` starts winter on 21 December instead.
 - **A tooltip** with the date (*Year 25 after the Dark Portal*), the sun, the frost and the
   festivals ahead.
 
@@ -44,6 +45,7 @@ Hover the rim for the date, sunrise and sunset, and what's coming up.
 - `/ims show` / `/ims hide` - turn the seasonal rim on or off
 - `/ims arc on|off` - the season arc under the minimap
 - `/ims frost on|off` - morning frost
+- `/ims calendar met|astro` - winter from 1 December (default) or from the solstice
 - `/ims help` - every other command
 
 `/seasons` works too.
