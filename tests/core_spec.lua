@@ -267,3 +267,10 @@ test("frost window follows the calendar's season", function()
 	ok(ns.FrostStep(0.5, 10, ns.Almanac.Season(d), rise, false), "meteorological: winter morning")
 	ok(not ns.FrostStep(0.5, 10, ns.Almanac.Season(d, "astronomical"), rise, false), "astronomical: autumn, past morning")
 end)
+
+test("marker wording holds under either calendar", function()
+	-- the markers stay astronomical, so they must not claim the season turns on them
+	for key, text in pairs(ns.MarkerNames) do
+		ok(not text:find("turns to"), key .. ": " .. text)
+	end
+end)
