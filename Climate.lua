@@ -125,6 +125,9 @@ ns.Zones = {
 	["Desolace"] = "wastes", ["Feralas"] = "jungle", ["Dustwallow Marsh"] = "swamp",
 	["Thousand Needles"] = "arid", ["Tanaris"] = "desert", ["Un'Goro Crater"] = "jungle",
 	["Silithus"] = "desert", ["Felwood"] = "blight", ["Azshara"] = "coast", ["Winterspring"] = "alpine",
+	-- WoW Forever
+	["Zephras Isle"] = "highland", ["The Riverglades"] = "plains", ["Shen'dralas"] = "elven",
+	["Mount Hyjal"] = "alpine",
 }
 
 ----------------------------------------------------------------------- Weather Core.lua (copy)
