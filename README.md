@@ -39,6 +39,7 @@ Hover the rim for the date, sunrise and sunset, and what's coming up.
 | `/ims show` / `/ims hide` | Turn the seasonal rim on or off |
 | `/ims arc on\|off` | The season arc under the minimap |
 | `/ims frost on\|off` | Morning frost |
+| `/ims calendar met\|astro` | Winter from 1 December (default) or from the solstice |
 | `/ims help` | Every other command |
 
 `/seasons` works too.

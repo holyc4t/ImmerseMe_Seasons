@@ -8,12 +8,15 @@ the addon in the same zone sees the same season and the same frost, and `/reload
 
 Seasons follows the Earth's calendar, northern hemisphere: one Azerothian year per real year.
 
-| Season | Starts |
-|---|---|
-| Spring | 20 March |
-| Summer | 21 June |
-| Autumn | 22 September |
-| Winter | 21 December |
+| Season | Meteorological (default) | Astronomical |
+|---|---|---|
+| Spring | 1 March | 20 March |
+| Summer | 1 June | 21 June |
+| Autumn | 1 September | 22 September |
+| Winter | 1 December | 21 December |
+
+`/ims calendar met | astro` picks one for you. The solstice and equinox notes in the tooltip always
+follow the real sky, whichever calendar you use.
 
 Each season is split into thirds (early, mid, late) for its name. The year is always shown as
 *Year 25 after the Dark Portal*: a label, not a timeline.

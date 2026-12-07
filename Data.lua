@@ -146,8 +146,8 @@ ns.LEAF_COLORS = { { 1, 0.55, 0.15 }, { 0.90, 0.22, 0.10 }, { 1, 0.80, 0.25 } }
 ns.MarkerNames = {
 	midwinter      = "The longest night of the year is close.",
 	midsummer      = "The longest day of the year is close.",
-	spring_equinox = "Day and night stand equal: the year turns to spring.",
-	autumn_equinox = "Day and night stand equal: the year turns to autumn.",
+	spring_equinox = "Day and night stand equal; from here the days grow longer.",
+	autumn_equinox = "Day and night stand equal; from here the nights grow longer.",
 }
 
 ns.MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August",

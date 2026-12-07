@@ -48,7 +48,7 @@ local REPLAY = 24 * 6       -- at most a day of steps looking back
 
 local function stepAt(zone, t, hour, opts, wasOn)
 	local d = date("*t", t)
-	local season = ns.Almanac.Season(d)
+	local season = ns.Almanac.Season(d, opts.calendar)
 	local rise = ns.Almanac.SunTimes(d)
 	return ns.FrostStep(ns.OutdoorTemp(zone, t, hour, opts), hour, season, rise, wasOn)
 end
@@ -61,7 +61,7 @@ function ns.Frost(zone, t, hour, opts, prevOn)
 	local _, climate = ns.ClimateFor(zone, opts.instance)
 	if opts.instance or climate.indoor then return false end
 	if prevOn == nil then
-		local plain = {}
+		local plain = { calendar = opts.calendar }
 		local k = 1
 		while k < REPLAY do
 			local tk, hk = t - k * STEP, (hour - k * STEP / 3600) % 24
@@ -102,15 +102,17 @@ end
 
 -- What the frost will do, stepping the plain model (no live weather) forward like Weather's
 -- Outlook. startOn: the frost state now (as shown); nil works it out from the plain model.
+-- calendar: the season calendar (nil: the default).
 -- { now = bool, liftsAt = hour (when on now), at = hour (when it is expected next, if not now) }
-function ns.FrostForecast(zone, t, hour, startOn)
+function ns.FrostForecast(zone, t, hour, startOn, calendar)
+	local plain = { calendar = calendar }
 	local now = startOn
-	if now == nil then now = ns.Frost(zone, t, hour, {}, nil) end
+	if now == nil then now = ns.Frost(zone, t, hour, plain, nil) end
 	local f = { now = now }
 	local on = now
 	for k = 1, 48 do
 		local tk, hk = t + k * 1800, (hour + k / 2) % 24
-		on = ns.Frost(zone, tk, hk, {}, on)
+		on = ns.Frost(zone, tk, hk, plain, on)
 		if now and not on then f.liftsAt = hour + k / 2 break end
 		if not now and on then f.at = hk break end
 	end
@@ -132,8 +134,8 @@ local function pick(list, key)
 	return list[h % #list + 1]
 end
 
-local function seasonStartDay(season, d)
-	local s = ns.Almanac.SEASON_STARTS[season]
+local function seasonStartDay(season, d, calendar)
+	local s = ns.Almanac.SeasonStarts(calendar)[season]
 	local y = d.year
 	if season == "winter" and d.month < 12 then y = y - 1 end
 	return ns.Almanac.DayNumber(y, s[1], s[2])
@@ -148,14 +150,15 @@ function ns.State(zone, climateKey, t, hour, opts, prevFrost)
 	local A = ns.Almanac
 	local now = date("*t", t)
 	local d = { year = now.year, month = now.month, day = now.day }
-	local season, part = A.Season(d)
+	local cal = A.CALENDARS[opts.calendar] and opts.calendar or A.DEFAULT_CALENDAR
+	local season, part = A.Season(d, cal)
 	-- wording and colour come from the land itself, never from an instance's climate
 	local landKey = ns.ClimateFor(zone, false)
 	local style = ns.ClimateStyle[landKey] or "temperate"
 	local here = ns.Climates[climateKey] or ns.Climates[landKey]
 
 	local tint = ns.Tints[style][season]
-	local into = A.DayNumber(d.year, d.month, d.day) - seasonStartDay(season, d)
+	local into = A.DayNumber(d.year, d.month, d.day) - seasonStartDay(season, d, cal)
 	if into < ns.TINT_BLEND_DAYS then
 		local f = (into + 1) / (ns.TINT_BLEND_DAYS + 1)
 		f = f * f * (3 - 2 * f)
@@ -167,11 +170,11 @@ function ns.State(zone, climateKey, t, hour, opts, prevFrost)
 	local flavors = ns.Flavor[style][season]
 	local frost = (not indoor) and ns.Frost(zone, t, hour, opts, prevFrost) or false
 	return {
-		date = d, season = season, part = part, style = style,
+		date = d, calendar = cal, season = season, part = part, style = style,
 		seasonName = ns.SeasonNames[style][season][part],
 		tint = tint,
 		frost = frost,
-		forecast = (not indoor) and ns.FrostForecast(zone, t, hour, frost) or { now = false },
+		forecast = (not indoor) and ns.FrostForecast(zone, t, hour, frost, cal) or { now = false },
 		hour = hour, rise = rise, set = set, trend = A.DayTrend(d),
 		arc = A.YearFraction(d), notches = A.NotchFractions(d.year),
 		festivals = A.Upcoming(t, 45), marker = A.Marker(d),
@@ -270,10 +273,11 @@ end
 -- Where things sit on the year, as fractions (0 = 1 January, 1 = 31 December):
 -- icons[season]: the middle of that season's stretch of the year (winter: 1 January .. spring);
 -- borders: the four season starts, in calendar order (spring, summer, autumn, winter).
-function ns.SeasonMarks(year)
+-- calendar: the season calendar (nil: the default).
+function ns.SeasonMarks(year, calendar)
 	local A = ns.Almanac
 	local function frac(key)
-		local s = A.SEASON_STARTS[key]
+		local s = A.SeasonStarts(calendar)[key]
 		return A.YearFraction({ year = year, month = s[1], day = s[2] })
 	end
 	local sp, su, au, wi = frac("spring"), frac("summer"), frac("autumn"), frac("winter")
