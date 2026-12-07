@@ -2,21 +2,44 @@
 ---@diagnostic disable: undefined-global
 -- ns.Almanac: calendar maths.
 
-local function season(y, m, d) return ns.Almanac.Season({ year = y, month = m, day = d }) end
+local function season(y, m, d, cal) return ns.Almanac.Season({ year = y, month = m, day = d }, cal) end
 
 test("season boundaries", function()
-	eq(({ season(2026, 3, 19) })[1], "winter")
-	eq(({ season(2026, 3, 20) })[1], "spring")
-	eq(({ season(2026, 6, 21) })[1], "summer")
-	eq(({ season(2026, 9, 22) })[1], "autumn")
-	eq(({ season(2026, 12, 21) })[1], "winter")
-	eq(({ season(2026, 1, 14) })[1], "winter")
+	eq(({ season(2026, 3, 19, "astronomical") })[1], "winter")
+	eq(({ season(2026, 3, 20, "astronomical") })[1], "spring")
+	eq(({ season(2026, 6, 21, "astronomical") })[1], "summer")
+	eq(({ season(2026, 9, 22, "astronomical") })[1], "autumn")
+	eq(({ season(2026, 12, 21, "astronomical") })[1], "winter")
+	eq(({ season(2026, 1, 14, "astronomical") })[1], "winter")
 end)
 
 test("season parts", function()
-	eq(({ season(2026, 1, 14) })[2], "early")    -- ~24 of 89 winter days
-	eq(({ season(2026, 2, 10) })[2], "mid")
-	eq(({ season(2026, 3, 10) })[2], "late")
+	eq(({ season(2026, 1, 14, "astronomical") })[2], "early")    -- ~24 of 89 winter days
+	eq(({ season(2026, 2, 10, "astronomical") })[2], "mid")
+	eq(({ season(2026, 3, 10, "astronomical") })[2], "late")
+end)
+
+test("meteorological is the default", function()
+	eq(ns.Almanac.DEFAULT_CALENDAR, "meteorological")
+	eq(({ season(2026, 12, 7) })[1], "winter")
+	eq(({ season(2026, 12, 7) })[2], "early")
+	eq(({ season(2026, 12, 7, "nonsense") })[1], "winter")
+end)
+
+test("7 December by calendar", function()
+	eq({ season(2026, 12, 7, "meteorological") }, { season(2026, 12, 7) })
+	local k, part = season(2026, 12, 7, "astronomical")
+	eq(k, "autumn"); eq(part, "late")
+end)
+
+test("meteorological boundaries", function()
+	local m = "meteorological"
+	eq(({ season(2026, 11, 30, m) })[1], "autumn"); eq(({ season(2026, 12, 1, m) })[1], "winter")
+	eq(({ season(2026, 2, 28, m) })[1], "winter");  eq(({ season(2026, 3, 1, m) })[1], "spring")
+	eq(({ season(2028, 2, 29, m) })[1], "winter");  eq(({ season(2028, 3, 1, m) })[1], "spring")
+	eq(({ season(2026, 5, 31, m) })[1], "spring");  eq(({ season(2026, 6, 1, m) })[1], "summer")
+	eq(({ season(2026, 8, 31, m) })[1], "summer");  eq(({ season(2026, 9, 1, m) })[1], "autumn")
+	eq(({ season(2026, 12, 1, m) })[3], 0)
 end)
 
 test("year fraction ends", function()

@@ -9,8 +9,18 @@ ns.Almanac = A
 
 local floor = math.floor
 
--- Season start dates (month, day). Winter runs on into the next year.
-A.SEASON_STARTS = { spring = { 3, 20 }, summer = { 6, 21 }, autumn = { 9, 22 }, winter = { 12, 21 } }
+-- Season start dates (month, day) by calendar. Winter runs on into the next year.
+-- meteorological: whole months, winter from 1 December. astronomical: solstices and equinoxes.
+A.CALENDARS = {
+	meteorological = { spring = { 3, 1 }, summer = { 6, 1 }, autumn = { 9, 1 }, winter = { 12, 1 } },
+	astronomical   = { spring = { 3, 20 }, summer = { 6, 21 }, autumn = { 9, 22 }, winter = { 12, 21 } },
+}
+A.DEFAULT_CALENDAR = "meteorological"
+
+-- The start dates of a calendar; nil or an unknown key gives the default.
+function A.SeasonStarts(calendar)
+	return A.CALENDARS[calendar] or A.CALENDARS[A.DEFAULT_CALENDAR]
+end
 local ORDER = { "spring", "summer", "autumn", "winter" }
 
 local function isLeap(y) return (y % 4 == 0 and y % 100 ~= 0) or y % 400 == 0 end
@@ -52,24 +62,25 @@ function A.YearFraction(d)
 	return (A.DayOfYear(d) - 1) / (days - 1)
 end
 
-local function startDay(key, year)
-	local s = A.SEASON_STARTS[key]
+local function startDay(key, year, calendar)
+	local s = A.SeasonStarts(calendar)[key]
 	return A.DayNumber(year, s[1], s[2])
 end
 
 -- Season key, part of it ("early" | "mid" | "late") and progress 0..1 through it.
-function A.Season(d)
+-- calendar: a key of A.CALENDARS (nil: the default).
+function A.Season(d, calendar)
 	local today = A.DayNumber(d.year, d.month, d.day)
 	local key, from, to
-	if today < startDay("spring", d.year) then
-		key, from, to = "winter", startDay("winter", d.year - 1), startDay("spring", d.year)
+	if today < startDay("spring", d.year, calendar) then
+		key, from, to = "winter", startDay("winter", d.year - 1, calendar), startDay("spring", d.year, calendar)
 	else
 		for i = #ORDER, 1, -1 do
 			local k = ORDER[i]
-			if today >= startDay(k, d.year) then
-				key, from = k, startDay(k, d.year)
+			if today >= startDay(k, d.year, calendar) then
+				key, from = k, startDay(k, d.year, calendar)
 				local nextKey = ORDER[i % 4 + 1]
-				to = startDay(nextKey, nextKey == "spring" and d.year + 1 or d.year)
+				to = startDay(nextKey, nextKey == "spring" and d.year + 1 or d.year, calendar)
 				break
 			end
 		end

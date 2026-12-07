@@ -142,8 +142,8 @@ test("festival on now is green and first", function()
 end)
 
 test("tint blends across the boundary", function()
-	local a = ns.State("Elwynn Forest", "temperate", time({ year = 2026, month = 3, day = 20, hour = 12 }), 12, {}, nil).tint
-	local b = ns.State("Elwynn Forest", "temperate", time({ year = 2026, month = 4, day = 10, hour = 12 }), 12, {}, nil).tint
+	local a = ns.State("Elwynn Forest", "temperate", time({ year = 2026, month = 3, day = 20, hour = 12 }), 12, { calendar = "astronomical" }, nil).tint
+	local b = ns.State("Elwynn Forest", "temperate", time({ year = 2026, month = 4, day = 10, hour = 12 }), 12, { calendar = "astronomical" }, nil).tint
 	eq(b, ns.Tints.temperate.spring)
 	ok(a[1] ~= b[1] or a[2] ~= b[2] or a[3] ~= b[3], "start of spring is still blending")
 end)
@@ -226,7 +226,7 @@ test("resume frost from a saved record", function()
 end)
 
 test("season arc: each season's icon sits in the middle of its stretch of the year", function()
-	local m = ns.SeasonMarks(2026)
+	local m = ns.SeasonMarks(2026, "astronomical")
 	-- winter's icon is in the middle of 1 January .. 20 March, the others in their own seasons
 	near(m.icons.winter, ns.Almanac.YearFraction({ year = 2026, month = 2, day = 9 }), 0.01, "winter")
 	ok(m.icons.winter < m.icons.spring and m.icons.spring < m.icons.summer and m.icons.summer < m.icons.autumn,
@@ -236,4 +236,34 @@ test("season arc: each season's icon sits in the middle of its stretch of the ye
 	eq(#m.borders, 4)
 	near(m.borders[1], ns.Almanac.YearFraction({ year = 2026, month = 3, day = 20 }), 1e-9, "spring starts")
 	near(m.borders[4], ns.Almanac.YearFraction({ year = 2026, month = 12, day = 21 }), 1e-9, "winter starts")
+end)
+
+test("season marks, meteorological", function()
+	local m = ns.SeasonMarks(2026)
+	near(m.borders[1], ns.Almanac.YearFraction({ year = 2026, month = 3, day = 1 }), 1e-9, "spring")
+	near(m.borders[4], ns.Almanac.YearFraction({ year = 2026, month = 12, day = 1 }), 1e-9, "winter")
+	ok(m.icons.winter < m.icons.spring and m.icons.autumn < m.borders[4], "order")
+end)
+
+test("state follows the calendar", function()
+	local t = time({ year = 2026, month = 12, day = 7, hour = 12 })
+	local met = ns.State("Elwynn Forest", "temperate", t, 12, {}, nil)
+	local ast = ns.State("Elwynn Forest", "temperate", t, 12, { calendar = "astronomical" }, nil)
+	eq(met.season, "winter"); eq(met.calendar, "meteorological")
+	eq(ast.season, "autumn"); eq(ast.part, "late"); eq(ast.calendar, "astronomical")
+end)
+
+test("1 December blends in from autumn", function()
+	local t = time({ year = 2026, month = 12, day = 1, hour = 12 })
+	local tint = ns.State("Elwynn Forest", "temperate", t, 12, {}, nil).tint
+	ok(not deepEq(tint, ns.Tints.temperate.winter), "still blending")
+end)
+
+test("frost window follows the calendar's season", function()
+	-- 10:00 on 7 December: inside winter's MorningEnd (11), past autumn's (9.5)
+	ok(ns.MorningEnd.winter > 10 and ns.MorningEnd.autumn < 10, "data assumption")
+	local d = { year = 2026, month = 12, day = 7 }
+	local rise = ns.Almanac.SunTimes(d)
+	ok(ns.FrostStep(0.5, 10, ns.Almanac.Season(d), rise, false), "meteorological: winter morning")
+	ok(not ns.FrostStep(0.5, 10, ns.Almanac.Season(d, "astronomical"), rise, false), "astronomical: autumn, past morning")
 end)
