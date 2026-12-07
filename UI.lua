@@ -31,6 +31,7 @@ local DEFAULTS = {
 	decor     = true,     -- the painted seasonal accents (leaves, blossoms, sun, snow)
 	drift     = true,     -- snowflakes, leaves and petals drifting along the rim
 	localTime = false,    -- false = realm time (matches the in-game sky), true = your PC clock
+	calendar  = "meteorological", -- "meteorological" (winter from 1 December) or "astronomical" (from 21 December)
 	arcX      = 0,        -- nudge the season arc (pixels)
 	arcY      = 0,
 }
@@ -110,7 +111,7 @@ local function Compute()
 	local memo = ns.CharMemo(db, who)
 	local zone = ns.ResolveZone(ZoneNames(), inInstance, roofed, memo)
 	local climateKey = ns.ClimateFor(zone, inInstance)
-	local opts = { instance = inInstance, weather = GameWeather() }
+	local opts = { instance = inInstance, weather = GameWeather(), calendar = db.calendar }
 	-- a new zone starts afresh: its frost doesn't carry over from the last one
 	if state and state.zone ~= zone then prevFrost = nil end
 	-- just logged in or reloaded: carry on from the saved frost if it is recent and for this zone
@@ -440,7 +441,7 @@ local function Draw(s)
 
 	path:SetShown(db.arc)
 	-- the season's own icon stands where today is, bright; the others rest, dimmed, mid-season
-	local rm, marks = Minimap:GetWidth() / 2, ns.SeasonMarks(s.date.year)
+	local rm, marks = Minimap:GetWidth() / 2, ns.SeasonMarks(s.date.year, s.calendar)
 	local row = s.style == "snowbound" and 1 or 0         -- wintry icons in snowbound lands
 	for season, icon in pairs(path.icons) do
 		local now = season == s.season
@@ -560,8 +561,14 @@ local USAGE = {
 	"/ims decor on | off - the painted leaves, blossoms, sun and snow",
 	"/ims drift on | off - snowflakes and leaves drifting along the rim",
 	"/ims time realm | local - which clock decides the morning",
+	"/ims calendar meteorological | astronomical - when the seasons turn (1 December or 21 December for winter)",
 	"/ims nudge <x> <y> - move the season arc by pixels (0 0 resets)",
 	"/ims debug - what the addon sees (zone, border, frost)",
+}
+
+local CALENDAR_NAMES = {
+	met = "meteorological", meteorological = "meteorological",
+	astro = "astronomical", astronomical = "astronomical",
 }
 
 local function OnOff(v)
@@ -611,6 +618,15 @@ local function Command(msg)
 	elseif cmd == "time" and (arg == "realm" or arg == "local") then
 		db.localTime = arg == "local"
 		Print("Mornings now follow " .. (db.localTime and "your local clock." or "realm time."))
+	elseif cmd == "calendar" then
+		local key = CALENDAR_NAMES[arg]
+		if not key then
+			Print(("Calendar: %s. /ims calendar meteorological | astronomical to change."):format(db.calendar))
+			return
+		end
+		db.calendar = key
+		Print(key == "meteorological" and "Seasons now follow the meteorological calendar (winter from 1 December)."
+			or "Seasons now follow the astronomical calendar (winter from 21 December).")
 	elseif cmd == "nudge" and arg:match("^%-?%d+%s+%-?%d+$") then
 		local x, y = arg:match("^(%-?%d+)%s+(%-?%d+)$")
 		db.arcX, db.arcY = math.max(-60, math.min(60, tonumber(x))), math.max(-60, math.min(60, tonumber(y)))

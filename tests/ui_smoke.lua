@@ -189,7 +189,17 @@ assert(playing() == ns.DriftCount.snowbound.winter, "drift on plays again")
 SlashCmdList.IMMERSEMESEASONS("hide")
 assert(playing() == 0, "hiding the rim stops the drift")
 SlashCmdList.IMMERSEMESEASONS("show")
-for _, c in ipairs({ "", "emote", "debug", "arc off", "frost off", "time local", "nudge 5 -3", "decor off", "decor on", "drift test", "drift off", "drift on", "hide", "show", "nonsense" }) do
+assert(ImmerseMeSeasonsDB.calendar == "meteorological", "default calendar filled into an old DB")
+SlashCmdList.IMMERSEMESEASONS("calendar astro")
+assert(ImmerseMeSeasonsDB.calendar == "astronomical", "astro short form")
+SlashCmdList.IMMERSEMESEASONS("calendar winter")
+assert(ImmerseMeSeasonsDB.calendar == "astronomical", "bad value changes nothing")
+assert(chat[#chat]:find("astronomical"), "bad value tells you the current calendar: " .. chat[#chat])
+SlashCmdList.IMMERSEMESEASONS("calendar")
+assert(chat[#chat]:find("astronomical"), "bare command reports: " .. chat[#chat])
+SlashCmdList.IMMERSEMESEASONS("calendar meteorological")
+assert(ImmerseMeSeasonsDB.calendar == "meteorological", "long form")
+for _, c in ipairs({ "", "emote", "debug", "arc off", "frost off", "time local", "calendar met", "nudge 5 -3", "decor off", "decor on", "drift test", "drift off", "drift on", "hide", "show", "nonsense" }) do
 	local before = #chat
 	SlashCmdList.IMMERSEMESEASONS(c)
 	local usage = chat[before + 1] and chat[before + 1]:find("/ims %- the season")
