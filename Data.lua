@@ -1,4 +1,4 @@
--- ImmerseMe: Seasons - wording, colours and thresholds. Everything in here is safe to tweak.
+-- ImmerseMe: Seasons - wording and thresholds. Everything in here is safe to tweak.
 local ADDON, ns = ...
 
 ns.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
@@ -89,59 +89,6 @@ ns.Flavor = {
 		winter = { "Cold nights bring the traders in to the fires." },
 	},
 }
-
--- Rim colours, deep and warm like the stock bronze-gold frame. Blended over the first
--- TINT_BLEND_DAYS of each season from the last one.
-ns.Tints = {
-	temperate = {
-		spring = { 0.42, 0.60, 0.22 }, summer = { 0.96, 0.72, 0.22 },
-		autumn = { 0.80, 0.36, 0.12 }, winter = { 0.50, 0.68, 0.92 },
-	},
-	snowbound = {
-		spring = { 0.50, 0.68, 0.58 }, summer = { 0.68, 0.70, 0.50 },
-		autumn = { 0.56, 0.66, 0.80 }, winter = { 0.66, 0.84, 1.00 },
-	},
-	hot = {
-		spring = { 0.82, 0.66, 0.30 }, summer = { 0.96, 0.62, 0.18 },
-		autumn = { 0.80, 0.48, 0.20 }, winter = { 0.70, 0.56, 0.36 },
-	},
-}
-ns.TINT_BLEND_DAYS = 14
-
--- The season arc under the minimap, by land: warm gold, or frost in snowy lands.
-ns.ArcTints = {
-	temperate = { 1, 0.80, 0.36 },
-	snowbound = { 0.80, 0.92, 1.00 },
-	hot       = { 1, 0.80, 0.36 },
-}
-
--- Drift: small flakes, leaves or petals travelling slowly along the rim. The game engine moves
--- them (a looping rotation around the minimap's centre), so they cost no Lua while they play.
--- from/sweep: degrees counter-clockwise from the right (negative sweep = clockwise, falling down
--- the right side). No lane may cross Weather's orb (30-60), the N (82-98), Geography's orb
--- (165-195), Weather's readout (195-235) or the zoom buttons (298-334): tests/drift_spec.lua checks.
--- r: radius as a fraction of the rim's half size; dur: seconds per pass; size: pixels.
--- A season with n drifting uses the first n lanes.
-ns.DriftLanes = {
-	{ from = 24,  sweep = -36, r = 0.95, dur = 11, delay = 0, size = 12 },
-	{ from = 104, sweep = 50,  r = 0.96, dur = 13, delay = 4, size = 11 },
-	{ from = 14,  sweep = -36, r = 0.93, dur = 17, delay = 6, size = 10 },
-	{ from = 6,   sweep = -30, r = 0.97, dur = 19, delay = 2, size = 13 },
-	{ from = 115, sweep = 42,  r = 0.93, dur = 23, delay = 9, size = 10 },
-	{ from = 99,  sweep = 62,  r = 0.95, dur = 29, delay = 5, size = 12 },
-}
-ns.DriftCount = {
-	temperate = { spring = 4, summer = 0, autumn = 5, winter = 5 },
-	snowbound = { spring = 2, summer = 0, autumn = 5, winter = 6 },
-	hot       = { spring = 0, summer = 0, autumn = 0, winter = 0 },
-}
-ns.DriftKind = {
-	temperate = { spring = "petal", autumn = "leaf", winter = "flake" },
-	snowbound = { spring = "flake", autumn = "flake", winter = "flake" },
-	hot       = {},
-}
-ns.DRIFT_CELLS = { flake = 1, leaf = 2, petal = 3 }   -- cells of Media/drift.tga (2x2, row by row)
-ns.LEAF_COLORS = { { 1, 0.55, 0.15 }, { 0.90, 0.22, 0.10 }, { 1, 0.80, 0.25 } }
 
 ns.MarkerNames = {
 	midwinter      = "The longest night of the year is close.",

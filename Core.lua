@@ -121,12 +121,6 @@ end
 
 -- Season state ----------------------------------------------------------------------------------
 
-local PREV = { spring = "winter", summer = "spring", autumn = "summer", winter = "autumn" }
-
-local function lerp3(a, b, t)
-	return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t }
-end
-
 -- A stable pick from a list for a key (one flavour line per zone per day).
 local function pick(list, key)
 	local h = 5381
@@ -134,14 +128,7 @@ local function pick(list, key)
 	return list[h % #list + 1]
 end
 
-local function seasonStartDay(season, d, calendar)
-	local s = ns.Almanac.SeasonStarts(calendar)[season]
-	local y = d.year
-	if season == "winter" and d.month < 12 then y = y - 1 end
-	return ns.Almanac.DayNumber(y, s[1], s[2])
-end
-
--- Everything the rim and tooltip show.
+-- Everything the frame and tooltip show.
 -- zone: the resolved zone (the last outdoor zone while in an instance).
 -- climateKey: the climate the player is in right now (Weather's instance climate in instances).
 -- prevFrost: the frost state from the last refresh, or nil on a fresh start.
@@ -152,18 +139,10 @@ function ns.State(zone, climateKey, t, hour, opts, prevFrost)
 	local d = { year = now.year, month = now.month, day = now.day }
 	local cal = A.CALENDARS[opts.calendar] and opts.calendar or A.DEFAULT_CALENDAR
 	local season, part = A.Season(d, cal)
-	-- wording and colour come from the land itself, never from an instance's climate
+	-- wording comes from the land itself, never from an instance's climate
 	local landKey = ns.ClimateFor(zone, false)
 	local style = ns.ClimateStyle[landKey] or "temperate"
 	local here = ns.Climates[climateKey] or ns.Climates[landKey]
-
-	local tint = ns.Tints[style][season]
-	local into = A.DayNumber(d.year, d.month, d.day) - seasonStartDay(season, d, cal)
-	if into < ns.TINT_BLEND_DAYS then
-		local f = (into + 1) / (ns.TINT_BLEND_DAYS + 1)
-		f = f * f * (3 - 2 * f)
-		tint = lerp3(ns.Tints[style][PREV[season]], tint, f)
-	end
 
 	local indoor = (opts.instance or here.indoor) and true or false
 	local rise, set = A.SunTimes(d)
@@ -172,7 +151,6 @@ function ns.State(zone, climateKey, t, hour, opts, prevFrost)
 	return {
 		date = d, calendar = cal, season = season, part = part, style = style,
 		seasonName = ns.SeasonNames[style][season][part],
-		tint = tint,
 		frost = frost,
 		forecast = (not indoor) and ns.FrostForecast(zone, t, hour, frost, cal) or { now = false },
 		hour = hour, rise = rise, set = set, trend = A.DayTrend(d),

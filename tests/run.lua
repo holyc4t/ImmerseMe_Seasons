@@ -53,7 +53,7 @@ function near(actual, expected, tol, msg)
 	end
 end
 
-for _, spec in ipairs({ "tests/almanac_spec.lua", "tests/climate_spec.lua", "tests/core_spec.lua", "tests/geometry_spec.lua", "tests/drift_spec.lua" }) do dofile(spec) end
+for _, spec in ipairs({ "tests/almanac_spec.lua", "tests/climate_spec.lua", "tests/core_spec.lua", "tests/geometry_spec.lua" }) do dofile(spec) end
 -- last: stubs the WoW API globally and loads UI.lua
 test("ui smoke (stubbed client)", function() dofile("tests/ui_smoke.lua") end)
 

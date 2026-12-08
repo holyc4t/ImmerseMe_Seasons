@@ -1,7 +1,7 @@
 -- Runs under standalone Lua (tests/run.lua), not the WoW client.
 ---@diagnostic disable: undefined-global
--- The rim's and the sun path's geometry live in two places: the texture script draws them,
--- UI.lua places them.
+-- The frost band's, the frame's and the season arc's geometry live in two places: the texture
+-- scripts draw them, UI.lua places them.
 
 local function read(path)
 	local f = assert(io.open(path, "r"))
@@ -16,19 +16,23 @@ local function num(text, pattern, what)
 	return tonumber(v)
 end
 
-test("geometry matches the texture script", function()
+test("frost band matches the texture script", function()
 	local py, ui = read("tools/make_textures.py"), read("UI.lua")
 	local pyInner = num(py, "RING_INNER, RING_OUTER = ([%d%.]+)", "script RING_INNER")
 	local uiInner = num(ui, "local RING_INNER = ([%d%.]+)", "UI RING_INNER")
-	local pyDecor = num(read("tools/decor.py"), "\nDECOR_SCALE = ([%d%.]+)", "decor.py DECOR_SCALE")
-	local uiDecor = num(ui, "local DECOR_SCALE = ([%d%.]+)", "UI DECOR_SCALE")
-	eq(uiDecor, pyDecor, "DECOR_SCALE")
 	eq(uiInner, pyInner, "RING_INNER")
-	near(uiInner, 0.90, 1e-9, "ring ends where the stock frame ends")
+	near(uiInner, 0.90, 1e-9, "the band's inner edge sits on the map's edge")
 end)
 
-test("season arc geometry matches the texture script", function()
-	local py, ui = read("tools/make_textures.py"), read("UI.lua")
+test("frame scale matches the pack scripts", function()
+	ok(read("UI.lua"):find("local FRAME_SCALE = 448 / 270", 1, true), "UI FRAME_SCALE")
+	for _, path in ipairs({ "tools/pack_winter_art.py", "tools/pack_season_art.py" }) do
+		ok(read(path):find("SCALE = 448 / 270", 1, true), path .. " SCALE")
+	end
+end)
+
+test("season arc geometry matches the rail script", function()
+	local py, ui = read("tools/pack_year_art.py"), read("UI.lua")
 	local vals = {}
 	for _, name in ipairs({ "YEAR_R, YEAR_TEX", "YEAR_FROM, YEAR_SPAN" }) do
 		local pat = name:gsub("%W", "%%%0")
