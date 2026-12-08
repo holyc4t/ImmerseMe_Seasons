@@ -36,8 +36,8 @@ what's coming up.
 - **The season arc** under the minimap, in your frame's metal: the year from January to December,
   today's season, and the festivals (Winter Veil, Hallow's End, Midsummer and the rest). A festival
   that's on now glows.
-- **Hot lands** (Tanaris, Durotar, Stranglethorn...) keep the original tinted rim with a dry season
-  instead of snow, and so do square minimap skins.
+- **Hot lands** (Tanaris, Durotar, Stranglethorn...) never see snow: their cool season wears the
+  autumn frame. Square minimap skins keep the original tinted rim.
 - **Real calendar**: winter starts on 1 December, and everyone running the addon shares the same
   date. Prefer the solstices? `/ims calendar astro` starts winter on 21 December instead.
 - **A tooltip** with the date (*Year 25 after the Dark Portal*), the sun, the frost and the

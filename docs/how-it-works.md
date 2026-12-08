@@ -81,8 +81,13 @@ shifts when the season turns.
 
 ![The eight frames](images/seasons-hd.png)
 
-- **When it shows:** temperate and snowbound lands, on a round minimap, with decorations on.
-  Hot lands, square minimap skins and `/ims decor off` fall back to the classic rim below.
+- **When it shows:** everywhere, on a round minimap, with decorations on. Square minimap skins and
+  `/ims decor off` fall back to the classic rim below.
+- **Hot lands** have no snowy winter: their cool season (December to February) wears the autumn
+  frame and its falling leaves. Their spring, summer and autumn use that season's frame.
+- **The Horde frame is slimmed** when the textures are built: everything outside the map opening
+  is pulled toward it to 70% of its painted width (`tools/frame_warp.py`), so the iron ring sits
+  as close to the map as the Alliance's gold one.
 - **The pennant** is cut into a small mesh around the flag. A light timer (30 times a second, only
   while the frame is visible) moves the mesh's corners in a slow sway with a fold running down to the
   hem. The pole and the ring stay pinned. If the game refuses the mesh, the still painting shows

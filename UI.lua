@@ -260,7 +260,7 @@ local function ShowWinterSnow(kind)
 end
 
 local function HDFaction(s)
-	if not s or not db.decor or (s.style == "hot" and not previewSeason) then return end
+	if not s or not db.decor then return end
 	if GetMinimapShape then
 		local shape = GetMinimapShape()
 		if shape and shape ~= "ROUND" then return end
@@ -276,6 +276,8 @@ end
 local function DrawHD(s)
 	local faction = HDFaction(s)
 	local season = faction and (previewSeason or s.season)
+	-- Hot lands have no snowy winter: their cool season wears the autumn frame and its leaves.
+	if faction and not previewSeason and s.style == "hot" and season == "winter" then season = "autumn" end
 	local key = faction and (season .. "_" .. faction)
 	if key ~= winterKey then
 		winterKey = key

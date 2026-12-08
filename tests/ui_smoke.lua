@@ -298,7 +298,12 @@ do
 	SlashCmdList.IMMERSEMESEASONS("show")
 	GetRealZoneText = function() return "Tanaris" end; GetZoneText = GetRealZoneText
 	each("OnEvent", "ZONE_CHANGED_NEW_AREA")
-	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown and r.decor._shown, "hot zone restores original art")
+	-- Hot lands wear the faction frame too; their cool season (winter) uses the autumn painting.
+	local now = ns.Almanac.Season(os.date("*t"), "meteorological")
+	local hotArt = now == "winter" and "autumn" or now
+	assert(r.winterCloth:IsActive() and w._texture:find(hotArt .. "_horde$"), "hot zone wears the " .. hotArt .. " Horde frame")
+	assert(not r.ring._shown and not r.decor._shown, "no classic ring under the hot-zone frame")
+	assert(r.winterSnow[1]._texture:find(hotArt == "autumn" and "leaf" or hotArt == "spring" and "petal" or "pollen"), "no snow in a hot land")
 	GetRealZoneText = function() return "Dun Morogh" end; GetZoneText = GetRealZoneText
 	each("OnEvent", "ZONE_CHANGED_NEW_AREA")
 	GetMinimapShape = function() return "SQUARE" end

@@ -7,6 +7,9 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageChops
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from frame_warp import slim_frame  # noqa: E402
+
 MEDIA = Path(__file__).resolve().parents[1] / "Media"
 SCALE = 448 / 270
 # Measured aperture centers and diameters in the approved 1254x1254 source files.
@@ -39,4 +42,4 @@ if __name__ == "__main__":
     for key,(x,y,d) in APERTURES.items():
         im=Image.open(folder/f"{key}.png")
         assert im.size==(1254,1254) and im.mode=="RGBA"
-        normalize(im,x,y,d).save(MEDIA/f"{key}.tga")
+        slim_frame(normalize(im,x,y,d), key).save(MEDIA/f"{key}.tga")

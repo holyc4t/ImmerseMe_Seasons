@@ -60,6 +60,8 @@ tools/art/                source paintings (PNG) for the HD faction frames
 tools/pack_winter_art.py  winter HD frames: py -3 tools/pack_winter_art.py tools/art/winter_alliance.png tools/art/winter_horde.png
 tools/pack_season_art.py  spring/summer/autumn HD frames: py -3 tools/pack_season_art.py tools/art
 tools/pack_year_art.py    HD year rail, medallions, notch and particles
+tools/frame_warp.py       slims the Horde frames (used by the two pack scripts)
+tools/make_gallery.py     docs/images/seasons-hd.png from the HD textures
 tools/make_avatar.py      renders the icon at 512 px: docs/images/avatar.png (CurseForge)
 tests/                    lua tests/run.lua
 docs/                     documentation

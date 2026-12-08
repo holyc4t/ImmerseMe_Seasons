@@ -12,6 +12,9 @@ import sys
 from pathlib import Path
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from frame_warp import slim_frame  # noqa: E402
+
 MEDIA = Path(__file__).resolve().parents[1] / "Media"
 SCALE = 448 / 270
 SIZE = 1024
@@ -44,8 +47,8 @@ def main():
     alliance = Image.open(sys.argv[1])
     horde = Image.open(sys.argv[2])
     assert alliance.mode == horde.mode == "RGBA"
-    normalized(alliance, (628, 603), 800).save(MEDIA / "winter_alliance.tga")
-    normalized(horde, (629, 595), 792).save(MEDIA / "winter_horde.tga")
+    slim_frame(normalized(alliance, (628, 603), 800), "winter_alliance").save(MEDIA / "winter_alliance.tga")
+    slim_frame(normalized(horde, (629, 595), 792), "winter_horde").save(MEDIA / "winter_horde.tga")
     snow_texture().save(MEDIA / "winter_snow.tga")
 
 
