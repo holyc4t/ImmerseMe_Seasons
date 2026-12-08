@@ -10,11 +10,11 @@ local STEP = 1 / 30
 -- trace the fabric (not the metal pole), clockwise from its top-left attachment.
 local GEOMETRY = {
 	-- Both: the measurements on the painted art, moved by tools/frame_warp.py's SLIM
-	-- (frame_warp.target_point), since the textures are slimmed or thickened when built.
+	-- (frame_warp.target_point), since the textures are slimmed when built.
 	alliance = {
-		x = { 63, 101, 134, 174, 214, 253, 302 },
-		y = { 272, 309, 342, 380, 417, 453, 489, 530 },
-		polygon = { { 142, 309 }, { 268, 290 }, { 245, 427 }, { 103, 487 } },
+		x = { 104, 131, 156, 186, 216, 253, 302 },
+		y = { 284, 319, 350, 384, 419, 453, 489, 530 },
+		polygon = { { 168, 323 }, { 272, 294 }, { 245, 427 }, { 129, 489 } },
 	},
 	horde = {
 		x = { 86, 114, 136, 161, 187, 220, 280 },
