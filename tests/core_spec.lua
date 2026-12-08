@@ -141,27 +141,19 @@ test("festival on now is green and first", function()
 	ok(found, texts(ns.TooltipLines(s))); ok(found.g > found.r, "green")
 end)
 
-test("tint blends across the boundary", function()
-	local a = ns.State("Elwynn Forest", "temperate", time({ year = 2026, month = 3, day = 20, hour = 12 }), 12, { calendar = "astronomical" }, nil).tint
-	local b = ns.State("Elwynn Forest", "temperate", time({ year = 2026, month = 4, day = 10, hour = 12 }), 12, { calendar = "astronomical" }, nil).tint
-	eq(b, ns.Tints.temperate.spring)
-	ok(a[1] ~= b[1] or a[2] ~= b[2] or a[3] ~= b[3], "start of spring is still blending")
-end)
-
-test("hot lands have a dry winter tint", function()
+test("hot lands have a cool season, not a winter", function()
 	local s = ns.State("Tanaris", "desert", JAN14, 12, {}, nil)
-	eq(s.tint, ns.Tints.hot.winter)
-	ok(not deepEq(ns.Tints.hot.winter, ns.Tints.temperate.winter), "not icy blue")
+	eq(s.style, "hot"); eq(s.season, "winter")
+	ok(s.seasonName:find("Cool Season"), s.seasonName)
 end)
 
 test("state is stable", function()
 	eq(ns.State("Duskwood", "gloom", JAN14, 7, {}, nil), ns.State("Duskwood", "gloom", JAN14, 7, {}, nil))
 end)
 
-test("every style and season has wording and a tint", function()
+test("every style and season has wording", function()
 	for _, style in ipairs({ "temperate", "hot", "snowbound" }) do
 		for _, season in ipairs({ "spring", "summer", "autumn", "winter" }) do
-			ok(ns.Tints[style][season], style .. " " .. season .. " tint")
 			ok(ns.Flavor[style][season] and #ns.Flavor[style][season] > 0, style .. " " .. season .. " flavor")
 			for _, part in ipairs({ "early", "mid", "late" }) do
 				ok(ns.SeasonNames[style][season][part], style .. " " .. season .. " " .. part)
@@ -251,12 +243,6 @@ test("state follows the calendar", function()
 	local ast = ns.State("Elwynn Forest", "temperate", t, 12, { calendar = "astronomical" }, nil)
 	eq(met.season, "winter"); eq(met.calendar, "meteorological")
 	eq(ast.season, "autumn"); eq(ast.part, "late"); eq(ast.calendar, "astronomical")
-end)
-
-test("1 December blends in from autumn", function()
-	local t = time({ year = 2026, month = 12, day = 1, hour = 12 })
-	local tint = ns.State("Elwynn Forest", "temperate", t, 12, {}, nil).tint
-	ok(not deepEq(tint, ns.Tints.temperate.winter), "still blending")
 end)
 
 test("frost window follows the calendar's season", function()

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: ImmerseMe: Seasons
-## Notes: The turning year on your minimap: the rim takes the season's colour, frosts over on cold mornings, and a year-arc shows the festivals ahead. Hover the rim for the date, sunrise and sunset.
+## Notes: The turning year on your minimap: a hand-painted faction frame for every season, frost on cold mornings, and a year-arc with the festivals ahead. Hover the frame for the date, sunrise and sunset.
 ## Author: holyc4t
 ## Version: @project-version@
 ## IconTexture: Interface\AddOns\ImmerseMe_Seasons\Media\icon

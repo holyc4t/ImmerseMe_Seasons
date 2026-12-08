@@ -67,22 +67,23 @@ live game weather. Frost is decided from that temperature:
 
 After a login or `/reload` the addon doesn't know whether frost was already on, so it walks back
 through the model until the answer no longer depends on that, and replays forward. You see the same
-rim as if you had never reloaded.
+frost as if you had never reloaded.
 
 The groups come out of Weather's climates on their own: snowbound zones are rimed almost every
 morning, cold-winter lands (Tirisfal, Mulgore, Elwynn...) on some winter mornings, hot lands never.
 
-## The faction frames
+## The frame
 
-By default (`/ims art auto`) the rim is a painted frame: one 1024 px painting per season and faction,
-eight in all, chosen from your character's faction. `/ims art alliance` or `horde` picks one for
-you; `/ims art classic` turns them off. Every frame has the same round opening, so the map never
-shifts when the season turns.
+The minimap's frame is a painting: one 1024 px painting per season and faction, eight in all,
+chosen from your character's faction (`/ims art auto`; the Alliance frame for anyone the game
+doesn't place in either). `/ims art alliance` or `horde` picks one for you. Every frame has the same
+round opening, so the map never shifts when the season turns. Blizzard's own border is never
+changed: `/ims hide` just hides the frame.
 
 ![The eight frames](images/seasons-hd.png)
 
-- **When it shows:** everywhere, on a round minimap, with decorations on. Square minimap skins and
-  `/ims decor off` fall back to the classic rim below.
+- **Round minimaps only.** The paintings are round, so a square minimap skin gets no frame and no
+  frost; the season arc and the tooltip still work.
 - **Hot lands** have no snowy winter: their cool season (December to February) wears the autumn
   frame and its falling leaves. Their spring, summer and autumn use that season's frame.
 - **The frames are slimmed** when the textures are built (`tools/frame_warp.py`): everything
@@ -93,31 +94,17 @@ shifts when the season turns.
   hem. The pole and the ring stay pinned. If the game refuses the mesh, the still painting shows
   instead. `/ims cloth off` stops it.
 - **Particles:** petals in spring, pollen rising in summer, leaves in autumn, snow in winter, and
-  snow in spring and autumn in snowbound lands. Like the classic drift, the game engine animates
-  them; they run on fixed lanes, so everyone sees the same thing.
-- **Frost** lies over the spring, summer and autumn frames. The winter painting already has its
-  snow, so it gets none.
-- **The season arc** takes the frame's metal (bronze for the Alliance, iron for the Horde), with
-  painted medallions and festival notches. Dates, festivals and the tooltip are unchanged.
+  snow in spring and autumn in snowbound lands. The game engine animates them; the addon runs no
+  code per frame for them. They run on fixed lanes, so everyone sees the same thing.
+  `/ims drift off` stops them.
+- **Frost** lies on the map's edge over the spring, summer and autumn frames. The winter painting
+  already has its snow, so it gets none. Arriving in another land, the frost thaws or creeps in over
+  three seconds; after a login or `/reload` it is simply there.
+- **The season arc** takes the frame's metal (gold for the Alliance, iron for the Horde), with
+  painted medallions and festival notches.
 
 `/ims preview <season>` swaps the painting and particles until `/ims preview off` or a `/reload`.
 It never touches the date, the arc's marker, the festivals or the tooltip.
 
-## The rim
-
-When the faction frames are off (see above), the rim is a separate layer drawn over the minimap's own gold border at partial opacity, so the
-gold reads as tinted. Blizzard's texture is never changed: `/ims hide` just hides the layer. If no
-round border is found (a skinned or square minimap), the layer is drawn at full strength as Seasons'
-own thin ring.
-
-Nothing on the rim takes the mouse. The tooltip appears when the cursor is on the band and over
-nothing but the map, so clicks, pings, zoom and the stock buttons all work as before.
-
-Arriving in another land plays a three-second transition: the colour slides to the new land's, the
-painting cross-fades, and the frost thaws or creeps in. It runs only during those seconds. After a
-login or `/reload` the land is simply there.
-
-The painted accents follow the land as well as the season: snowbound (alpine) lands have their own
-set. The drifting flakes and leaves are small sprites with looping animations: six short straight
-moves that together follow the rim's curve, a gentle spin and a fade in and out. The game engine plays them; the addon runs no
-code per frame, only when the season or the land changes. When the minimap is hidden, they stop.
+Nothing on the frame takes the mouse. The tooltip appears when the cursor is on the map's edge and
+over nothing but the map, so clicks, pings, zoom and the stock buttons all work as before.

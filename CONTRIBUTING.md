@@ -48,14 +48,15 @@ it into `Interface/AddOns` to try the change in game.
 
 ```
 ImmerseMe_Seasons.toc     addon manifest
-Data.lua                  season names, zone lines, flavour, rim colours, frost thresholds (safe to edit)
+Data.lua                  season names, zone lines, flavour, frost thresholds (safe to edit)
 Almanac.lua               calendar maths: seasons, sun, Easter, lunar new year, festivals
 Climate.lua               exact copy of ImmerseMe: Weather's temperature model (do not edit)
 Core.lua                  frost, season state, tooltip text
-UI.lua                    the rim, the arc, the tooltip, slash commands
+UI.lua                    the faction frame, particles, the arc, the tooltip, slash commands
 WinterCloth.lua           the waving pennant on the HD faction frames
-Media/                    generated textures (TGA)
-tools/make_textures.py    generates the classic textures in Media/
+Media/                    textures (TGA): faction frames, rail, particles, frost, icon
+tools/make_textures.py    frost.tga and icon.tga (procedural)
+tools/decor.py            the small painting kit the icon uses (maple leaf, snowflake)
 tools/art/                source paintings (PNG) for the HD faction frames
 tools/pack_winter_art.py  winter HD frames: py -3 tools/pack_winter_art.py tools/art/winter_alliance.png tools/art/winter_horde.png
 tools/pack_season_art.py  spring/summer/autumn HD frames: py -3 tools/pack_season_art.py tools/art

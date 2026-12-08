@@ -1,11 +1,11 @@
 # Customizing
 
-The wording and colours live in [`Data.lua`](../Data.lua) and the dates in
+The wording lives in [`Data.lua`](../Data.lua) and the dates in
 [`Almanac.lua`](../Almanac.lua). Both are safe to edit; `/reload` in game afterwards.
 
 > Seasons is shared because everyone runs the same data. If you change the dates or frost
-> thresholds for yourself, your rim will differ from other players'. Send changes upstream as a
-> pull request so everyone gets them. Wording and colours only change what you see.
+> thresholds for yourself, your frost will differ from other players'. Send changes upstream as a
+> pull request so everyone gets them. Wording only changes what you see.
 
 Don't edit `Climate.lua`: it's a copy of ImmerseMe: Weather's temperature model, and the tests check it
 still matches. To change a zone's climate, change it in Weather and copy the tables across.
@@ -22,21 +22,6 @@ ns.Flavor.temperate.autumn = {
 	"Geese pass overhead, heading south.",
 }
 ```
-
-## Rim colours
-
-`ns.Tints[style][season]` as `{ r, g, b }` from 0 to 1. `ns.TINT_BLEND_DAYS` is how long each
-season takes to blend in from the last one. `ns.ArcTints[style]` colours the season arc under the
-minimap (gold for most lands, frost for snowy ones).
-
-## Drift
-
-`ns.DriftLanes` are the paths the flakes and leaves travel: `from` and `sweep` in degrees
-(counter-clockwise from the right; a negative sweep falls down the right side), `r` the radius as a
-fraction of the rim, `dur` seconds per pass, `delay` seconds before the first pass, `size` pixels.
-`ns.DriftCount[style][season]` is how many lanes play (the first n), and `ns.DriftKind` which
-sprite. Lanes must stay clear of the sibling addons' orbs, the N and Weather's readout:
-`lua tests/run.lua` checks.
 
 ## Frost
 
@@ -60,10 +45,9 @@ The dates are Blizzard's usual windows. If this year's in-game dates differ, adj
 
 ## Textures
 
-Run `python tools/make_textures.py` (or `py -3` on Windows) to regenerate `Media/`. The ring geometry
-constants at the top of the script must match the ones at the top of `UI.lua`. The paintings live in
-`tools/decor.py`: `SEASONS` for most lands, `SNOWBOUND` for the alpine ones, `drift_atlas` for the
-drifting sprites. New texture files need a full client restart.
+`py -3 tools/make_textures.py` regenerates the frost (`frost.tga`) and the addon icon (`icon.tga`);
+its `RING_INNER` must match `UI.lua`'s (a test checks). New texture files need a full client
+restart.
 
 The faction frames are paintings, not generated. Their sources are in `tools/art/`; these scripts
 (they need Pillow: `py -3 -m pip install pillow`) turn them into `Media/` textures:

@@ -69,91 +69,78 @@ end
 local function each(script, ...) for _, f in ipairs(frames) do local s = f._scripts and f._scripts[script]; if s then s(f, ...) end end end
 each("OnEvent", "ADDON_LOADED", "ImmerseMe_Seasons")
 each("OnEvent", "PLAYER_ENTERING_WORLD")
-assert(ImmerseMeSeasonsRim._shown and ImmerseMeSeasonsRim._w > 140, "rim shown and sized")
--- frost doesn't fade in again after a login or /reload: it is simply there
-local fa = ImmerseMeSeasonsRim.frost:GetAlpha()
-assert(fa > 0.3 and fa <= 0.6, "frost shows at once, light enough for the bronze to show through, alpha " .. fa)
--- travelling to a new land plays a short transition: the colour slides, the old painting fades
--- into the new one, the frost thaws or creeps in. It's over in a few seconds; nothing pops.
 local rimF = ImmerseMeSeasonsRim
+local w = rimF.winter
 local function settle(seconds) for _ = 1, seconds * 10 do each("OnUpdate", 0.1) end end
-local function tintIs(t) local c = rimF.ring._color; return c and math.abs(c[1] - t[1]) < 1e-6 and math.abs(c[3] - t[3]) < 1e-6 end
+-- the particles playing now, all showing the same texture
+local function particles()
+	local n, tex = 0, nil
+	for _, t in ipairs(rimF.winterSnow) do
+		if t.ag:IsPlaying() then assert(t._shown, "a playing particle is shown"); n = n + 1; tex = t._texture end
+	end
+	return n, tex or ""
+end
+assert(rimF._shown and rimF._w > 140, "rim shown and sized")
+-- no faction known (the stub has none): the Alliance frame, winter in Dun Morogh
+assert(rimF.winterCloth:IsActive() and w._texture:find("winter_alliance$"), "the Alliance frame by default: " .. tostring(w._texture))
+assert(math.abs(w._w / Minimap._w - 448 / 270) < 0.001, "the painting follows the map opening")
+assert(not rimF.frost._shown, "the winter painting has its own snow: no frost over it")
+local n, tex = particles()
+assert(n == 14 and tex:find("winter_snow$"), "snow falls in winter")
+-- frost doesn't fade in again after a login or /reload: it is simply there
+local fa = rimF.frost:GetAlpha()
+assert(fa > 0.3 and fa <= 0.6, "frost shows at once, light enough for the frame to show through, alpha " .. fa)
+-- travelling to a new land: the frost thaws or creeps in over a few seconds; nothing pops
 GetRealZoneText = function() return "Tanaris" end; GetZoneText = GetRealZoneText
 each("OnEvent", "ZONE_CHANGED_NEW_AREA")
 assert(rimF.frost:GetAlpha() == fa, "the frost doesn't vanish at once")
-assert(rimF.decorOld._shown and rimF.decorOld._alpha == 1 and rimF.decor._alpha == 0, "the old painting fades into the new")
+-- a hot land's cool season wears the autumn frame and its leaves, never snow
+assert(w._texture:find("autumn_alliance$"), "Tanaris in January: the autumn frame, " .. tostring(w._texture))
+n, tex = particles()
+assert(n == 11 and tex:find("season_particle_leaf$"), "leaves in a hot land's cool season")
 settle(1.5)
 local mid = rimF.frost:GetAlpha()
 assert(mid > 0 and mid < fa, "half way through the thaw: " .. mid)
 settle(2)
 assert(rimF.frost:GetAlpha() == 0, "no frost in Tanaris once it has settled")
-assert(tintIs(ns.Tints.hot.winter), "Tanaris's colour once it has settled")
-local arcC = ImmerseMeSeasonsYear.line._color
-assert(arcC and arcC[1] == ns.ArcTints.hot[1] and arcC[3] == ns.ArcTints.hot[3], "a gold season arc in Tanaris")
-assert(not rimF.decorOld._shown and rimF.decor._alpha == 1, "the new painting alone")
+assert(ImmerseMeSeasonsYear.line._texture:find("yeararc_hd_alliance$"), "the gold rail")
 GetRealZoneText = function() return "Dun Morogh" end; GetZoneText = GetRealZoneText
 each("OnEvent", "ZONE_CHANGED_NEW_AREA")
 assert(rimF.frost:GetAlpha() == 0, "the frost creeps in, it doesn't pop")
 settle(3.5)
 assert(rimF.frost:GetAlpha() == fa, "Dun Morogh frozen over, alpha " .. rimF.frost:GetAlpha())
-assert(tintIs(ns.Tints.snowbound.winter), "Dun Morogh's colour")
-arcC = ImmerseMeSeasonsYear.line._color
-assert(arcC[1] == ns.ArcTints.snowbound[1] and arcC[3] == ns.ArcTints.snowbound[3], "a frosty season arc in Dun Morogh")
--- the season arc: in mid-January the winter icon stands near the left end, bright and larger;
+-- the season arc: in mid-January the winter medallion stands near the left end, bright and larger;
 -- the others rest, dimmed, further right; all of it below the minimap
 do
 	local path = ImmerseMeSeasonsYear
 	assert(path and path._shown, "season arc shown")
 	local rm = Minimap._w / 2
-	local w, sp = path.icons.winter, path.icons.spring
-	local wp, spp = w._point, sp._point
-	assert(wp and wp[1] == "CENTER" and wp[2] == Minimap and wp[3] == "CENTER", "icon placed round the minimap")
+	local wi, sp = path.icons.winter, path.icons.spring
+	local wp, spp = wi._point, sp._point
+	assert(wp and wp[1] == "CENTER" and wp[2] == Minimap and wp[3] == "CENTER", "medallion placed round the minimap")
 	assert(wp[4] < 0 and wp[4] < spp[4], "winter at the left, before spring: " .. wp[4] .. ", " .. spp[4])
 	assert(wp[5] < -1.15 * rm and spp[5] < -1.15 * rm, "below the minimap and its coordinates")
-	assert(w._w > sp._w, "the current season's icon is larger")
-	assert(w._desat ~= true and sp._desat == true, "the others are dimmed")
-	assert(w._tc and w._tc[3] == 0.5, "wintry icons in a snowbound land (second row)")
+	assert(wi._w > sp._w, "the current season's medallion is larger")
+	assert(wi._color[1] == 1 and sp._color[1] < 1, "the others are dimmed")
+	assert(wi._tc and wi._tc[3] == 0.5, "wintry medallions in a snowbound land (second row)")
+	assert(wi._texture:find("yearicons_hd_alliance$"), "gold medallions")
 	-- hovering it shows the season; leaving hides it
 	path._scripts.OnEnter(path)
 	assert(GameTooltip._owner == path and GameTooltip._shown, "tooltip on the season arc")
 	path._scripts.OnLeave(path)
 	assert(GameTooltip._shown == false, "tooltip gone on leave")
 end
--- the painted accents follow the season
-local decor = ImmerseMeSeasonsRim.decor
-assert(decor and tostring(decor._texture):find("decor_snowbound_winter$"), "snowy winter decor: " .. tostring(decor and decor._texture))
--- drifting flakes: one sprite per lane, the engine plays as many as the season asks for
-local function playing()
-	local n = 0
-	for _, t in ipairs(ImmerseMeSeasonsRim.drift) do
-		if t._ag:IsPlaying() then assert(t._shown, "a playing sprite is shown"); n = n + 1 end
-	end
-	return n
-end
-assert(#ImmerseMeSeasonsRim.drift == #ns.DriftLanes, "a sprite per lane")
-assert(playing() == ns.DriftCount.snowbound.winter, "snowy winter flakes: " .. playing())
--- the moves add up to the lane's path: from its start to its end on the rim
-do
-	local tex, lane = ImmerseMeSeasonsRim.drift[1], ns.DriftLanes[1]
-	local R = ImmerseMeSeasonsRim._w / 2 * lane.r
-	local sx, sy = 0, 0
-	for _, a in ipairs(tex._ag._anims) do
-		if a._name == "Translation" then sx, sy = sx + a._offset[1], sy + a._offset[2] end
-	end
-	local a0, a1 = math.rad(lane.from), math.rad(lane.from + lane.sweep)
-	assert(math.abs(sx - R * (math.cos(a1) - math.cos(a0))) < 0.01 and math.abs(sy - R * (math.sin(a1) - math.sin(a0))) < 0.01,
-		("moves follow the rim: %.1f, %.1f"):format(sx, sy))
-end
-assert(decor._w > ImmerseMeSeasonsRim._w, "decor texture is larger than the rim so accents aren't clipped")
+-- the frame and its particles follow the season and the land
 local realTime = GetServerTime
 GetServerTime = function() return os.time({ year = 2026, month = 10, day = 14, hour = 7, min = 30 }) end
 each("OnEvent", "ZONE_CHANGED")
-assert(tostring(decor._texture):find("decor_snowbound_autumn$"), "snowy autumn decor: " .. tostring(decor._texture))
-assert(playing() == ns.DriftCount.snowbound.autumn, "snowy autumn flakes")
+assert(w._texture:find("autumn_alliance$"), "autumn frame in October")
+n, tex = particles()
+assert(n == 14 and tex:find("winter_snow$"), "snowbound lands keep their snow in autumn")
 GetRealZoneText = function() return "Elwynn Forest" end; GetZoneText = GetRealZoneText
 each("OnEvent", "ZONE_CHANGED_NEW_AREA")
-assert(tostring(decor._texture):find("[\\/]decor_autumn$"), "Elwynn autumn decor: " .. tostring(decor._texture))
-assert(playing() == ns.DriftCount.temperate.autumn, "Elwynn leaves")
+n, tex = particles()
+assert(n == 11 and tex:find("season_particle_leaf$"), "Elwynn leaves")
 GetRealZoneText = function() return "Dun Morogh" end; GetZoneText = GetRealZoneText
 each("OnEvent", "ZONE_CHANGED_NEW_AREA")
 GetServerTime = realTime
@@ -167,7 +154,7 @@ UnitName = function() return "Anna" end
 GetRealZoneText = function() return "" end; GetZoneText = GetRealZoneText; IsResting = function() return true end
 each("OnEvent", "ZONE_CHANGED")
 SlashCmdList.IMMERSEMESEASONS("debug")
-local annaLine = chat[#chat - 1]
+local annaLine = chat[#chat]
 assert(not annaLine:find("Dun Morogh"), "Anna doesn't inherit Thorin's zone: " .. annaLine)
 UnitName = function() return "Thorin" end; IsResting = function() return false end
 GetRealZoneText = function() return "Dun Morogh" end; GetZoneText = GetRealZoneText
@@ -183,12 +170,13 @@ GameTooltip._owner = nil; GameTooltip._shown = true
 each("OnUpdate", 0.1)
 assert(GameTooltip._owner ~= ImmerseMeSeasonsRim, "no rim tooltip over a stock button")
 SlashCmdList.IMMERSEMESEASONS("drift off")
-assert(playing() == 0, "drift off stops every sprite")
-for _, t in ipairs(ImmerseMeSeasonsRim.drift) do assert(not t._shown, "drift off hides every sprite") end
+assert(particles() == 0, "drift off stops every particle")
+for _, t in ipairs(rimF.winterSnow) do assert(not t._shown, "drift off hides every particle") end
+assert(rimF.winterCloth:IsActive(), "drift off leaves the pennant waving")
 SlashCmdList.IMMERSEMESEASONS("drift on")
-assert(playing() == ns.DriftCount.snowbound.winter, "drift on plays again")
+assert(particles() == 14, "drift on plays again")
 SlashCmdList.IMMERSEMESEASONS("hide")
-assert(playing() == 0, "hiding the rim stops the drift")
+assert(particles() == 0 and not w._shown and not rimF.winterCloth:IsActive(), "hiding stops the frame and its motion")
 SlashCmdList.IMMERSEMESEASONS("show")
 assert(ImmerseMeSeasonsDB.calendar == "meteorological", "default calendar filled into an old DB")
 SlashCmdList.IMMERSEMESEASONS("calendar astro")
@@ -200,12 +188,20 @@ SlashCmdList.IMMERSEMESEASONS("calendar")
 assert(chat[#chat]:find("astronomical"), "bare command reports: " .. chat[#chat])
 SlashCmdList.IMMERSEMESEASONS("calendar meteorological")
 assert(ImmerseMeSeasonsDB.calendar == "meteorological", "long form")
-for _, c in ipairs({ "", "emote", "debug", "arc off", "frost off", "time local", "calendar met", "nudge 5 -3", "decor off", "decor on", "drift test", "drift off", "drift on", "hide", "show", "nonsense" }) do
+for _, c in ipairs({ "", "emote", "debug", "arc off", "frost off", "time local", "calendar met", "nudge 5 -3",
+		"art horde", "art auto", "preview spring", "preview off", "motion off", "motion on", "cloth off", "cloth on",
+		"drift off", "drift on", "hide", "show", "nonsense" }) do
 	local before = #chat
 	SlashCmdList.IMMERSEMESEASONS(c)
 	local usage = chat[before + 1] and chat[before + 1]:find("/ims %- the season")
 	assert((c == "nonsense") == (usage and true or false), "/ims " .. c .. " -> " .. tostring(chat[before + 1]))
 end
+-- the classic look is gone: there is nothing to switch to
+SlashCmdList.IMMERSEMESEASONS("art classic")
+assert(ImmerseMeSeasonsDB.winterArt == "auto" and chat[#chat]:find("auto | alliance | horde"), "no classic art: " .. chat[#chat])
+local mark = #chat
+SlashCmdList.IMMERSEMESEASONS("decor off")
+assert(chat[mark + 1] and chat[mark + 1]:find("/ims %- the season"), "decor is no longer a command: it shows the usage")
 for i = 1, 2000 do each("OnUpdate", 0.1) end   -- let the frost fade run
 -- the season arc: "arc off" hid it, "nudge 5 -3" moved it from its place under the minimap
 assert(ImmerseMeSeasonsDB.arcX == 5 and ImmerseMeSeasonsDB.arcY == -3, "nudge saved")
@@ -216,11 +212,6 @@ assert(pp and pp[1] == "CENTER" and pp[2] == Minimap and pp[4] == 5 and pp[5] < 
 	"season arc under the minimap, nudged")
 SlashCmdList.IMMERSEMESEASONS("arc on")
 assert(path._shown, "arc on shows it again")
--- a skin that hides the border's parent: Seasons draws its own ring
-MinimapCompassTexture._visible = false
-SlashCmdList.IMMERSEMESEASONS("debug")
-assert(chat[#chat - 1]:find("own ring"), chat[#chat - 1])
-MinimapCompassTexture._visible = nil
 -- an error inside a refresh is caught, not thrown every minute
 local realState = ns.State
 ns.State = function() error("boom") end
@@ -235,36 +226,27 @@ assert(chat[#chat]:find("last error: .*boom"), "debug shows the last refresh err
 -- the minimap's own buttons stay above the rim, so zoom still shows and clicks
 assert(MinimapZoomIn:GetFrameLevel() > ImmerseMeSeasonsRim:GetFrameLevel(), "zoom in above the rim")
 assert(MinimapZoomOut:GetFrameLevel() > ImmerseMeSeasonsRim:GetFrameLevel(), "zoom out above the rim")
--- indoors the game hides the round border: the ring stays light, it doesn't turn into a bold own ring
 IsInInstance = function() return false end; GetRealZoneText = function() return "Dun Morogh" end
-MinimapCompassTexture._visible = false; IsIndoors = function() return true end
-each("OnEvent", "ZONE_CHANGED_INDOORS")
-assert(ImmerseMeSeasonsRim.ring:GetAlpha() < 1, "light ring indoors, alpha " .. ImmerseMeSeasonsRim.ring:GetAlpha())
--- Faction winter art: automatic selection, fixed art, independent snowfall and all opt-outs.
+each("OnEvent", "ZONE_CHANGED_NEW_AREA")
+-- The faction frame: automatic selection, the waving pennant, particles and the opt-outs.
 do
-	local r = ImmerseMeSeasonsRim
-	local w = r.winter
-	IsIndoors = function() return false end
+	local r = rimF
 	UnitFactionGroup = function() return "Alliance" end
 	each("OnEvent", "PLAYER_ENTERING_WORLD")
 	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_alliance$"), "auto Alliance")
-	assert(not r.ring._shown and not r.decor._shown and not r.frost._shown, "no duplicate art")
-	assert(math.abs(w._w / Minimap._w - 448 / 270) < 0.001, "art follows map aperture")
 	assert(w._tc[1] == 0 and w._tc[2] == 1 and w._tc[3] == 0 and w._tc[4] == 1, "full static Alliance texture")
-	assert(#r.winterSnow == 14, "fourteen native snowfall sprites")
-	for _, t in ipairs(r.winterSnow) do assert(t._shown and t.ag:IsPlaying(), "Alliance animated snow") end
-	assert(playing() == 0, "no oversized legacy flakes over the painting")
+	assert(#r.winterSnow == 14, "fourteen snowfall sprites")
 	local uv = w._tc
 	each("OnUpdate", 0.18)
 	assert(w._tc == uv, "the full artwork UV remains fixed")
 	local mesh = r.winterCloth
 	assert(#mesh.regions == 46, "four static strips and 42 localized cloth cells")
 	local moving
-	for _, n in ipairs(mesh.nodes) do if n.weight > 0 then moving = n break end end
+	for _, nd in ipairs(mesh.nodes) do if nd.weight > 0 then moving = nd break end end
 	assert(moving, "fabric has deformable vertices")
-	local before = moving.dx
+	local was = moving.dx
 	each("OnUpdate", 0.25)
-	assert(math.abs(moving.dx-before) > 0.0001, "cloth moves over time")
+	assert(math.abs(moving.dx - was) > 0.0001, "cloth moves over time")
 	for i = 1, 4 do
 		for _, pt in ipairs(mesh.regions[i]._vertices) do assert(pt[1] == 0 and pt[2] == 0, "metal remains fixed") end
 	end
@@ -282,85 +264,52 @@ do
 	UnitFactionGroup = function() return "Horde" end
 	each("OnEvent", "PLAYER_ENTERING_WORLD")
 	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_horde$"), "auto Horde")
-	assert(w._tc[1] == 0 and w._tc[2] == 1, "Horde full texture")
-	assert(playing() == 0, "Horde uses soft snowfall only")
-	assert(#r.winterSnow == 14, "fourteen native snowfall sprites")
+	assert(ImmerseMeSeasonsYear.line._texture:find("yeararc_hd_horde$"), "the iron rail")
 	for _, t in ipairs(r.winterSnow) do assert(t._shown and t.ag:IsPlaying(), "Horde animated snow") end
-	SlashCmdList.IMMERSEMESEASONS("drift off")
-	for _, t in ipairs(r.winterSnow) do assert(not t._shown and not t.ag:IsPlaying(), "snow stops with drift") end
-	SlashCmdList.IMMERSEMESEASONS("drift on")
 	SlashCmdList.IMMERSEMESEASONS("wintermotion off")
 	for _, t in ipairs(r.winterSnow) do assert(not t._shown and not t.ag:IsPlaying(), "snow stops with motion") end
 	SlashCmdList.IMMERSEMESEASONS("wintermotion on")
-	SlashCmdList.IMMERSEMESEASONS("hide")
-	assert(not w._shown and not r.winterCloth:IsActive(), "hide stops winter art")
-	for _, t in ipairs(r.winterSnow) do assert(not t.ag:IsPlaying(), "hide stops Horde motion") end
-	SlashCmdList.IMMERSEMESEASONS("show")
-	GetRealZoneText = function() return "Tanaris" end; GetZoneText = GetRealZoneText
-	each("OnEvent", "ZONE_CHANGED_NEW_AREA")
-	-- Hot lands wear the faction frame too; their cool season (winter) uses the autumn painting.
-	local now = ns.Almanac.Season(os.date("*t"), "meteorological")
-	local hotArt = now == "winter" and "autumn" or now
-	assert(r.winterCloth:IsActive() and w._texture:find(hotArt .. "_horde$"), "hot zone wears the " .. hotArt .. " Horde frame")
-	assert(not r.ring._shown and not r.decor._shown, "no classic ring under the hot-zone frame")
-	assert(r.winterSnow[1]._texture:find(hotArt == "autumn" and "leaf" or hotArt == "spring" and "petal" or "pollen"), "no snow in a hot land")
-	GetRealZoneText = function() return "Dun Morogh" end; GetZoneText = GetRealZoneText
-	each("OnEvent", "ZONE_CHANGED_NEW_AREA")
+	-- a square minimap skin: no round painting, no round frost; the arc stays
 	GetMinimapShape = function() return "SQUARE" end
 	each("OnEvent", "ZONE_CHANGED")
-	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown, "square skin falls back")
+	assert(not w._shown and not r.winterCloth:IsActive() and not r.frost._shown and particles() == 0, "no frame on a square map")
+	assert(ImmerseMeSeasonsYear._shown, "the arc still shows on a square map")
 	GetMinimapShape = function() return "ROUND" end
 	SlashCmdList.IMMERSEMESEASONS("winter alliance")
-	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_alliance$"), "manual Alliance")
-	SlashCmdList.IMMERSEMESEASONS("decor off")
-	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown and not r.decor._shown, "decor opt-out")
-	SlashCmdList.IMMERSEMESEASONS("decor on")
-	SlashCmdList.IMMERSEMESEASONS("winter classic")
-	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown and r.decor._shown, "classic opt-out")
+	assert(r.winterCloth:IsActive() and w._texture:find("winter_alliance$"), "manual Alliance")
 	SlashCmdList.IMMERSEMESEASONS("winter auto")
-	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_horde$"), "return to automatic")
+	assert(r.winterCloth:IsActive() and w._texture:find("winter_horde$"), "return to automatic")
 	-- Preview every faction/season without touching the calendar. The bright
 	-- winter marker must stay on today's actual date during an art-only preview.
-	local path = ImmerseMeSeasonsYear
-	assert(path.line._texture:find("yeararc_hd_horde$"), "Horde rail")
-	assert(path.icons.winter._texture:find("yearicons_hd_horde$"), "Horde medallions")
-	local today = path.icons.winter._point
+	local yr = ImmerseMeSeasonsYear
+	assert(yr.icons.winter._texture:find("yearicons_hd_horde$"), "Horde medallions")
+	local today = yr.icons.winter._point
 	for _, faction in ipairs({ "alliance", "horde" }) do
 		SlashCmdList.IMMERSEMESEASONS("art " .. faction)
-		assert(path.line._texture:find("yeararc_hd_" .. faction .. "$"), "matching rail")
+		assert(yr.line._texture:find("yeararc_hd_" .. faction .. "$"), "matching rail")
 		for _, season in ipairs({ "spring", "summer", "autumn", "winter" }) do
 			SlashCmdList.IMMERSEMESEASONS("preview " .. season)
 			assert(w._texture:find(season .. "_" .. faction .. "$"), "season preview texture")
 			assert(mesh:IsActive() and mesh.key == season .. "_" .. faction, "season cloth mesh")
-			assert(path.icons.winter._point[4] == today[4] and path.icons.winter._point[5] == today[5],
+			assert(yr.icons.winter._point[4] == today[4] and yr.icons.winter._point[5] == today[5],
 				"preview never changes current date")
-			local kinds = {spring="petal",summer="pollen",autumn="leaf",winter="snow"}
-			local counts = {spring=10,summer=8,autumn=11,winter=14}
+			local kinds = { spring = "petal", summer = "pollen", autumn = "leaf", winter = "snow" }
+			local counts = { spring = 10, summer = 8, autumn = 11, winter = 14 }
 			local expected = season == "winter" and "winter_snow" or "season_particle_" .. kinds[season]
-			local count = 0
-			for _, t in ipairs(r.winterSnow) do
-				if t.ag:IsPlaying() then count=count+1; assert(t._texture:find(expected .. "$"), "matching season particles") end
-			end
-			assert(count == counts[season], "seasonal particle count")
+			local count, shown = particles()
+			assert(count == counts[season] and shown:find(expected .. "$"), "seasonal particles for " .. season)
 		end
 	end
 	SlashCmdList.IMMERSEMESEASONS("preview off")
 	SlashCmdList.IMMERSEMESEASONS("art auto")
 	assert(w._texture:find("winter_horde$"), "preview returns to actual season")
-	SlashCmdList.IMMERSEMESEASONS("arc off")
-	assert(not path._shown, "HD arc independently hideable")
-	SlashCmdList.IMMERSEMESEASONS("arc on")
-	assert(path._shown, "HD arc restored")
-	SlashCmdList.IMMERSEMESEASONS("art classic")
-	assert(path.line._texture:find("[\\/]yeararc$"), "classic arc restored")
-	SlashCmdList.IMMERSEMESEASONS("art auto")
 
-	-- If the real client rejects a mesh vertex at runtime, the whole HD painting
+	-- If the real client rejects a mesh vertex at runtime, the whole painting
 	-- stays available and snowfall remains independent.
 	local broken
 	for _, rgn in ipairs(mesh.regions) do
 		if rgn.nodes then
-			for _, n in ipairs(rgn.nodes) do if n.weight > 0 then broken = rgn break end end
+			for _, nd in ipairs(rgn.nodes) do if nd.weight > 0 then broken = rgn break end end
 		end
 		if broken then break end
 	end
@@ -372,6 +321,10 @@ do
 
 	GetServerTime = function() return os.time({ year = 2027, month = 7, day = 14, hour = 7, min = 30 }) end
 	each("OnEvent", "ZONE_CHANGED")
-	assert(w._shown and not r.winterCloth:IsActive() and not r.ring._shown and w._texture:find("summer_horde$"), "summer automatically selects HD art even with static cloth fallback")
+	assert(w._shown and not r.winterCloth:IsActive() and w._texture:find("summer_horde$"), "summer frame even with the static cloth fallback")
 end
+-- Saved settings from 1.x: the classic art choice and the decor switch are gone
+ImmerseMeSeasonsDB.winterArt, ImmerseMeSeasonsDB.decor = "classic", false
+each("OnEvent", "ADDON_LOADED", "ImmerseMe_Seasons")
+assert(ImmerseMeSeasonsDB.winterArt == "auto" and ImmerseMeSeasonsDB.decor == nil, "1.x settings migrate")
 print("ui smoke: ok")
