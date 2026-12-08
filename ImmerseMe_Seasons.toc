@@ -13,4 +13,5 @@ Data.lua
 Almanac.lua
 Climate.lua
 Core.lua
+WinterCloth.lua
 UI.lua

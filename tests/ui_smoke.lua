@@ -33,6 +33,7 @@ local function obj(name)
 			SetDesaturated = function(self, v) self._desat = v end,
 			SetVertexColor = function(self, r, g, b) self._color = { r, g, b } end,
 			SetTexCoord = function(self, ...) self._tc = { ... } end,
+			SetVertexOffset = function(self, index, x, y) self._vertices = self._vertices or {}; self._vertices[index] = { x, y } end,
 			Play = function(self) self._playing = true end, Stop = function(self) self._playing = false end,
 			IsPlaying = function(self) return self._playing or false end,
 		}
@@ -62,7 +63,7 @@ GetCursorPosition = function() return cursor[1], cursor[2] end
 GetMouseFoci = function() return { Minimap } end
 SendChatMessage = function(msg, kind) assert(kind == "EMOTE" and #msg > 10, msg) end
 local ns = {}
-for _, f in ipairs({ "Data.lua", "Almanac.lua", "Climate.lua", "Core.lua", "UI.lua" }) do
+for _, f in ipairs({ "Data.lua", "Almanac.lua", "Climate.lua", "Core.lua", "WinterCloth.lua", "UI.lua" }) do
 	assert(loadfile(f))("ImmerseMe_Seasons", ns)
 end
 local function each(script, ...) for _, f in ipairs(frames) do local s = f._scripts and f._scripts[script]; if s then s(f, ...) end end end
@@ -239,4 +240,133 @@ IsInInstance = function() return false end; GetRealZoneText = function() return 
 MinimapCompassTexture._visible = false; IsIndoors = function() return true end
 each("OnEvent", "ZONE_CHANGED_INDOORS")
 assert(ImmerseMeSeasonsRim.ring:GetAlpha() < 1, "light ring indoors, alpha " .. ImmerseMeSeasonsRim.ring:GetAlpha())
+-- Faction winter art: automatic selection, fixed art, independent snowfall and all opt-outs.
+do
+	local r = ImmerseMeSeasonsRim
+	local w = r.winter
+	IsIndoors = function() return false end
+	UnitFactionGroup = function() return "Alliance" end
+	each("OnEvent", "PLAYER_ENTERING_WORLD")
+	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_alliance$"), "auto Alliance")
+	assert(not r.ring._shown and not r.decor._shown and not r.frost._shown, "no duplicate art")
+	assert(math.abs(w._w / Minimap._w - 448 / 270) < 0.001, "art follows map aperture")
+	assert(w._tc[1] == 0 and w._tc[2] == 1 and w._tc[3] == 0 and w._tc[4] == 1, "full static Alliance texture")
+	assert(#r.winterSnow == 14, "fourteen native snowfall sprites")
+	for _, t in ipairs(r.winterSnow) do assert(t._shown and t.ag:IsPlaying(), "Alliance animated snow") end
+	assert(playing() == 0, "no oversized legacy flakes over the painting")
+	local uv = w._tc
+	each("OnUpdate", 0.18)
+	assert(w._tc == uv, "the full artwork UV remains fixed")
+	local mesh = r.winterCloth
+	assert(#mesh.regions == 46, "four static strips and 42 localized cloth cells")
+	local moving
+	for _, n in ipairs(mesh.nodes) do if n.weight > 0 then moving = n break end end
+	assert(moving, "fabric has deformable vertices")
+	local before = moving.dx
+	each("OnUpdate", 0.25)
+	assert(math.abs(moving.dx-before) > 0.0001, "cloth moves over time")
+	for i = 1, 4 do
+		for _, pt in ipairs(mesh.regions[i]._vertices) do assert(pt[1] == 0 and pt[2] == 0, "metal remains fixed") end
+	end
+	assert(r.winterSnow[1]._w > 0.018 * Minimap._w * 1.3, "slightly larger snowfall")
+	SlashCmdList.IMMERSEMESEASONS("wintercloth off")
+	assert(w._shown and not mesh:IsActive(), "static full painting restored")
+	for _, t in ipairs(r.winterSnow) do assert(t.ag:IsPlaying(), "cloth switch does not stop snow") end
+	SlashCmdList.IMMERSEMESEASONS("wintercloth on")
+	assert(mesh:IsActive(), "cloth restored")
+	SlashCmdList.IMMERSEMESEASONS("wintermotion off")
+	for _, t in ipairs(r.winterSnow) do assert(not t._shown and not t.ag:IsPlaying(), "snow disabled") end
+	each("OnUpdate", 0.4)
+	assert(w._tc == uv and w._shown and not r.winterCloth:IsActive(), "static scenery remains visible")
+	SlashCmdList.IMMERSEMESEASONS("wintermotion on")
+	UnitFactionGroup = function() return "Horde" end
+	each("OnEvent", "PLAYER_ENTERING_WORLD")
+	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_horde$"), "auto Horde")
+	assert(w._tc[1] == 0 and w._tc[2] == 1, "Horde full texture")
+	assert(playing() == 0, "Horde uses soft snowfall only")
+	assert(#r.winterSnow == 14, "fourteen native snowfall sprites")
+	for _, t in ipairs(r.winterSnow) do assert(t._shown and t.ag:IsPlaying(), "Horde animated snow") end
+	SlashCmdList.IMMERSEMESEASONS("drift off")
+	for _, t in ipairs(r.winterSnow) do assert(not t._shown and not t.ag:IsPlaying(), "snow stops with drift") end
+	SlashCmdList.IMMERSEMESEASONS("drift on")
+	SlashCmdList.IMMERSEMESEASONS("wintermotion off")
+	for _, t in ipairs(r.winterSnow) do assert(not t._shown and not t.ag:IsPlaying(), "snow stops with motion") end
+	SlashCmdList.IMMERSEMESEASONS("wintermotion on")
+	SlashCmdList.IMMERSEMESEASONS("hide")
+	assert(not w._shown and not r.winterCloth:IsActive(), "hide stops winter art")
+	for _, t in ipairs(r.winterSnow) do assert(not t.ag:IsPlaying(), "hide stops Horde motion") end
+	SlashCmdList.IMMERSEMESEASONS("show")
+	GetRealZoneText = function() return "Tanaris" end; GetZoneText = GetRealZoneText
+	each("OnEvent", "ZONE_CHANGED_NEW_AREA")
+	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown and r.decor._shown, "hot zone restores original art")
+	GetRealZoneText = function() return "Dun Morogh" end; GetZoneText = GetRealZoneText
+	each("OnEvent", "ZONE_CHANGED_NEW_AREA")
+	GetMinimapShape = function() return "SQUARE" end
+	each("OnEvent", "ZONE_CHANGED")
+	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown, "square skin falls back")
+	GetMinimapShape = function() return "ROUND" end
+	SlashCmdList.IMMERSEMESEASONS("winter alliance")
+	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_alliance$"), "manual Alliance")
+	SlashCmdList.IMMERSEMESEASONS("decor off")
+	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown and not r.decor._shown, "decor opt-out")
+	SlashCmdList.IMMERSEMESEASONS("decor on")
+	SlashCmdList.IMMERSEMESEASONS("winter classic")
+	assert(not w._shown and not r.winterCloth:IsActive() and r.ring._shown and r.decor._shown, "classic opt-out")
+	SlashCmdList.IMMERSEMESEASONS("winter auto")
+	assert(r.winterCloth:IsActive() and not w._shown and w._texture:find("winter_horde$"), "return to automatic")
+	-- Preview every faction/season without touching the calendar. The bright
+	-- winter marker must stay on today's actual date during an art-only preview.
+	local path = ImmerseMeSeasonsYear
+	assert(path.line._texture:find("yeararc_hd_horde$"), "Horde rail")
+	assert(path.icons.winter._texture:find("yearicons_hd_horde$"), "Horde medallions")
+	local today = path.icons.winter._point
+	for _, faction in ipairs({ "alliance", "horde" }) do
+		SlashCmdList.IMMERSEMESEASONS("art " .. faction)
+		assert(path.line._texture:find("yeararc_hd_" .. faction .. "$"), "matching rail")
+		for _, season in ipairs({ "spring", "summer", "autumn", "winter" }) do
+			SlashCmdList.IMMERSEMESEASONS("preview " .. season)
+			assert(w._texture:find(season .. "_" .. faction .. "$"), "season preview texture")
+			assert(mesh:IsActive() and mesh.key == season .. "_" .. faction, "season cloth mesh")
+			assert(path.icons.winter._point[4] == today[4] and path.icons.winter._point[5] == today[5],
+				"preview never changes current date")
+			local kinds = {spring="petal",summer="pollen",autumn="leaf",winter="snow"}
+			local counts = {spring=10,summer=8,autumn=11,winter=14}
+			local expected = season == "winter" and "winter_snow" or "season_particle_" .. kinds[season]
+			local count = 0
+			for _, t in ipairs(r.winterSnow) do
+				if t.ag:IsPlaying() then count=count+1; assert(t._texture:find(expected .. "$"), "matching season particles") end
+			end
+			assert(count == counts[season], "seasonal particle count")
+		end
+	end
+	SlashCmdList.IMMERSEMESEASONS("preview off")
+	SlashCmdList.IMMERSEMESEASONS("art auto")
+	assert(w._texture:find("winter_horde$"), "preview returns to actual season")
+	SlashCmdList.IMMERSEMESEASONS("arc off")
+	assert(not path._shown, "HD arc independently hideable")
+	SlashCmdList.IMMERSEMESEASONS("arc on")
+	assert(path._shown, "HD arc restored")
+	SlashCmdList.IMMERSEMESEASONS("art classic")
+	assert(path.line._texture:find("[\\/]yeararc$"), "classic arc restored")
+	SlashCmdList.IMMERSEMESEASONS("art auto")
+
+	-- If the real client rejects a mesh vertex at runtime, the whole HD painting
+	-- stays available and snowfall remains independent.
+	local broken
+	for _, rgn in ipairs(mesh.regions) do
+		if rgn.nodes then
+			for _, n in ipairs(rgn.nodes) do if n.weight > 0 then broken = rgn break end end
+		end
+		if broken then break end
+	end
+	assert(broken, "active deforming Horde region")
+	broken.SetVertexOffset = function() error("client rejected deformation") end
+	each("OnUpdate", 0.2)
+	assert(w._shown and not mesh:IsActive(), "safe static fallback")
+	for _, t in ipairs(r.winterSnow) do assert(t._shown and t.ag:IsPlaying(), "snow unaffected by cloth failure") end
+
+	GetServerTime = function() return os.time({ year = 2027, month = 7, day = 14, hour = 7, min = 30 }) end
+	each("OnEvent", "ZONE_CHANGED")
+	assert(w._shown and not r.winterCloth:IsActive() and not r.ring._shown and w._texture:find("summer_horde$"), "summer automatically selects HD art even with static cloth fallback")
+end
 print("ui smoke: ok")

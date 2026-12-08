@@ -29,6 +29,7 @@ end)
 
 test("season arc geometry matches the texture script", function()
 	local py, ui = read("tools/make_textures.py"), read("UI.lua")
+	local hd = read("tools/pack_year_art.py")
 	local vals = {}
 	for _, name in ipairs({ "YEAR_R, YEAR_TEX", "YEAR_FROM, YEAR_SPAN" }) do
 		local pat = name:gsub("%W", "%%%0")
@@ -37,6 +38,9 @@ test("season arc geometry matches the texture script", function()
 		ok(pa and ua, name .. " found in both")
 		eq(tonumber(ua), tonumber(pa), name)
 		eq(tonumber(ub), tonumber(pb), name)
+		local ha, hb = hd:match(pat .. " = ([%d%.]+), ([%d%.]+)")
+		eq(tonumber(ha), tonumber(ua), "HD rail " .. name)
+		eq(tonumber(hb), tonumber(ub), "HD rail " .. name)
 		vals[#vals + 1] = { tonumber(ua), tonumber(ub) }
 	end
 	local from, span = vals[2][1], vals[2][2]

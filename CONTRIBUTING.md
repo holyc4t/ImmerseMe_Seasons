@@ -53,8 +53,13 @@ Almanac.lua               calendar maths: seasons, sun, Easter, lunar new year, 
 Climate.lua               exact copy of ImmerseMe: Weather's temperature model (do not edit)
 Core.lua                  frost, season state, tooltip text
 UI.lua                    the rim, the arc, the tooltip, slash commands
+WinterCloth.lua           the waving pennant on the HD faction frames
 Media/                    generated textures (TGA)
-tools/make_textures.py    generates every texture in Media/
+tools/make_textures.py    generates the classic textures in Media/
+tools/art/                source paintings (PNG) for the HD faction frames
+tools/pack_winter_art.py  winter HD frames: py -3 tools/pack_winter_art.py tools/art/winter_alliance.png tools/art/winter_horde.png
+tools/pack_season_art.py  spring/summer/autumn HD frames: py -3 tools/pack_season_art.py tools/art
+tools/pack_year_art.py    HD year rail, medallions, notch and particles
 tools/make_avatar.py      renders the icon at 512 px: docs/images/avatar.png (CurseForge)
 tests/                    lua tests/run.lua
 docs/                     documentation

@@ -14,6 +14,9 @@ Hover the rim for the date, sunrise and sunset, and what's coming up.
 
 - **The rim follows the seasons**: green with blossoms in spring, gold in summer, falling leaves in
   autumn, snow and icicles in winter. Hot lands get a dry season instead of snow.
+- **Faction HD seasonal frames**: four hand-painted seasonal variants for both Alliance and Horde.
+  Automatic faction selection in temperate and snowbound zones; hot zones retain their original art.
+  Cloth ripples, season-appropriate particles and a matching metal year arc.
 - **Frost on cold mornings**, which clears by mid-morning. Dun Morogh is rimed most days; Tanaris never.
 - **The season arc** under the minimap: the year from January to December, today's season, and the
   festivals (Winter Veil, Hallow's End, Midsummer and the rest). A festival that's on now glows.
@@ -40,6 +43,10 @@ Hover the rim for the date, sunrise and sunset, and what's coming up.
 | `/ims arc on\|off` | The season arc under the minimap |
 | `/ims frost on\|off` | Morning frost |
 | `/ims calendar met\|astro` | Winter from 1 December (default) or from the solstice |
+| `/ims art auto\|alliance\|horde\|classic` | Choose a faction HD frame or the original rim |
+| `/ims preview spring\|summer\|autumn\|winter\|off` | Preview art (actual date and festivals remain unchanged) |
+| `/ims motion on\|off` | Toggle seasonal particles and cloth motion |
+| `/ims cloth on\|off` | Toggle only the pennant motion |
 | `/ims help` | Every other command |
 
 `/seasons` works too.

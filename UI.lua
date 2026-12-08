@@ -30,6 +30,9 @@ local DEFAULTS = {
 	frost     = true,
 	decor     = true,     -- the painted seasonal accents (leaves, blossoms, sun, snow)
 	drift     = true,     -- snowflakes, leaves and petals drifting along the rim
+	winterArt = "auto",   -- HD art: auto / alliance / horde / classic (saved name retained)
+	winterMotion = true, -- master switch for HD seasonal motion
+	winterCloth = true,  -- localized cloth animation
 	localTime = false,    -- false = realm time (matches the in-game sky), true = your PC clock
 	calendar  = "meteorological", -- "meteorological" (winter from 1 December) or "astronomical" (from 21 December)
 	arcX      = 0,        -- nudge the season arc (pixels)
@@ -150,6 +153,152 @@ decorOld:Hide()
 rim.decorOld = decorOld
 rim.ring, rim.frost, rim.decor = ring, frost, decor
 
+-- Full-colour seasonal skin: one fixed high-resolution painting per faction and season.
+-- The rim never changes texture coordinates or position as snow falls.
+local winter = rim:CreateTexture(nil, "OVERLAY", nil, 0)
+winter:SetPoint("CENTER", rim, "CENTER")
+winter:SetTexCoord(0, 1, 0, 1)
+winter:Hide()
+rim.winter = winter
+local WINTER_SCALE = 448 / 270
+local winterKey
+local previewSeason -- session-only art preview; never modifies the almanac
+local winterCloth = ns.NewWinterCloth(rim, winter)
+rim.winterCloth = winterCloth
+
+-- Seasonal particles follow independent paths along the outer rim.
+-- Small, soft white flakes replace the large stylized drift icons in this mode.
+-- All motion and fade animation is handled by the client; no Lua OnUpdate.
+local winterSnow = {}
+rim.winterSnow = winterSnow
+local SNOW_LANES = {
+	-- x/y, travel, duration and size are in units of minimap diameter.
+	{ x = -0.58, y =  0.48, dx = -0.02, dy = -0.56, duration = 6.3, size = 0.018, alpha = 0.78 },
+	{ x =  0.55, y =  0.47, dx =  0.03, dy = -0.65, duration = 7.9, size = 0.014, alpha = 0.66 },
+	{ x = -0.51, y =  0.36, dx = -0.04, dy = -0.70, duration = 9.5, size = 0.022, alpha = 0.85 },
+	{ x =  0.64, y =  0.31, dx = -0.04, dy = -0.57, duration = 5.6, size = 0.013, alpha = 0.58 },
+	{ x = -0.67, y =  0.18, dx =  0.04, dy = -0.51, duration = 8.1, size = 0.012, alpha = 0.72 },
+	{ x =  0.52, y =  0.22, dx =  0.05, dy = -0.72, duration = 10.4, size = 0.020, alpha = 0.79 },
+	{ x = -0.57, y = -0.02, dx = -0.03, dy = -0.53, duration = 7.2, size = 0.015, alpha = 0.70 },
+	{ x =  0.63, y = -0.05, dx = -0.03, dy = -0.46, duration = 6.4, size = 0.016, alpha = 0.81 },
+	{ x = -0.41, y =  0.62, dx =  0.02, dy = -0.28, duration = 5.8, size = 0.019, alpha = 0.70 },
+	{ x = -0.18, y =  0.72, dx = -0.03, dy = -0.22, duration = 5.3, size = 0.013, alpha = 0.65 },
+	{ x =  0.10, y =  0.74, dx =  0.04, dy = -0.24, duration = 6.8, size = 0.021, alpha = 0.86 },
+	{ x =  0.34, y =  0.63, dx =  0.04, dy = -0.23, duration = 7.7, size = 0.015, alpha = 0.65 },
+	{ x = -0.35, y = -0.42, dx = -0.05, dy = -0.25, duration = 5.9, size = 0.014, alpha = 0.62 },
+	{ x =  0.37, y = -0.43, dx =  0.04, dy = -0.24, duration = 6.9, size = 0.019, alpha = 0.80 },
+}
+for _, lane in ipairs(SNOW_LANES) do
+	local tex = rim:CreateTexture(nil, "OVERLAY", nil, 2)
+	tex:SetTexture(ns.MEDIA .. "winter_snow")
+	tex:Hide()
+	if tex.CreateAnimationGroup then
+		local ag = tex:CreateAnimationGroup()
+		ag:SetLooping("REPEAT")
+		tex.ag, tex.lane, tex.moves, tex.spins = ag, lane, {}, {}
+		for order = 1, 2 do
+			local move = ag:CreateAnimation("Translation")
+			move:SetOrder(order)
+			move:SetDuration(lane.duration / 2)
+			tex.moves[order] = move
+			local spin = ag:CreateAnimation("Rotation")
+			spin:SetOrder(order)
+			spin:SetDuration(lane.duration / 2)
+			tex.spins[order] = spin
+			local fade = ag:CreateAnimation("Alpha")
+			fade:SetOrder(order)
+			fade:SetDuration(lane.duration / 2)
+			fade:SetFromAlpha(order == 1 and 0 or lane.alpha)
+			fade:SetToAlpha(order == 1 and lane.alpha or 0)
+		end
+		winterSnow[#winterSnow + 1] = tex
+	end
+end
+local EFFECTS = {
+	snow   = { tex = "winter_snow", count = 14, size = 1.38, spin = 0 },
+	petal  = { tex = "season_particle_petal", count = 10, size = 1.85, spin = 38 },
+	pollen = { tex = "season_particle_pollen", count = 8, size = 1.45, spin = 0, rise = true },
+	leaf   = { tex = "season_particle_leaf", count = 11, size = 2.0, spin = 48 },
+}
+local EFFECT_FOR = { winter = "snow", spring = "petal", summer = "pollen", autumn = "leaf" }
+local effectKey, effectDiameter
+local function LayoutWinterSnow(diameter)
+	effectDiameter = diameter
+	local effect = EFFECTS[effectKey] or EFFECTS.snow
+	local direction = effect.rise and -1 or 1
+	for i, tex in ipairs(winterSnow) do
+		local lane = tex.lane
+		local x = lane.x + (effect.rise and lane.dx or 0)
+		local y = lane.y + (effect.rise and lane.dy or 0)
+		tex:ClearAllPoints()
+		tex:SetPoint("CENTER", rim, "CENTER", x * diameter, y * diameter)
+		tex:SetSize(lane.size * diameter * effect.size, lane.size * diameter * effect.size)
+		for _, move in ipairs(tex.moves) do move:SetOffset(direction * lane.dx * diameter / 2, direction * lane.dy * diameter / 2) end
+		for _, spin in ipairs(tex.spins) do spin:SetDegrees((i%2==0 and -1 or 1)*effect.spin) end
+	end
+end
+local function ShowWinterSnow(kind)
+	if kind ~= effectKey then
+		effectKey = kind
+		for _, tex in ipairs(winterSnow) do tex.ag:Stop() tex:Hide() end
+		if kind then
+			local effect = EFFECTS[kind]
+			for _, tex in ipairs(winterSnow) do tex:SetTexture(ns.MEDIA .. effect.tex) end
+			LayoutWinterSnow(effectDiameter or Minimap:GetWidth())
+		end
+	end
+	local effect = EFFECTS[kind]
+	for i, tex in ipairs(winterSnow) do
+		if effect and i <= effect.count then
+			tex:Show()
+			if not tex.ag:IsPlaying() then tex.ag:Play() end
+		else
+			if tex.ag:IsPlaying() then tex.ag:Stop() end
+			tex:Hide()
+		end
+	end
+end
+
+local function HDFaction(s)
+	if not s or not db.decor or (s.style == "hot" and not previewSeason) then return end
+	if GetMinimapShape then
+		local shape = GetMinimapShape()
+		if shape and shape ~= "ROUND" then return end
+	end
+	local mode = db.winterArt
+	if mode == "auto" then
+		local faction = UnitFactionGroup and UnitFactionGroup("player")
+		mode = faction == "Alliance" and "alliance" or faction == "Horde" and "horde" or nil
+	end
+	if mode == "alliance" or mode == "horde" then return mode end
+end
+
+local function DrawHD(s)
+	local faction = HDFaction(s)
+	local season = faction and (previewSeason or s.season)
+	local key = faction and (season .. "_" .. faction)
+	if key ~= winterKey then
+		winterKey = key
+		if key then winter:SetTexture(ns.MEDIA .. key) end
+	end
+	local effect = season and EFFECT_FOR[season]
+	-- Snowbound regions keep their characteristic snowfall in the shoulder
+	-- seasons. A manual preview shows that season's intended visual effect.
+	if faction and not previewSeason and s.style == "snowbound" and (season == "spring" or season == "autumn") then effect = "snow" end
+	ShowWinterSnow(db.winterMotion and db.drift and effect or nil)
+	local clothActive = winterCloth:Draw(key, db.winterMotion and db.winterCloth, Minimap:GetWidth() * WINTER_SCALE)
+	winter:SetShown(key ~= nil and not clothActive)
+	ring:SetShown(key == nil)
+	-- Retain climate frost in the new non-winter HD seasons. The winter
+	-- painting itself already depicts accumulated snow.
+	frost:SetDrawLayer("OVERLAY", key and season ~= "winter" and 1 or 0)
+	frost:SetShown(key == nil or season ~= "winter")
+	decor:SetShown(key == nil and db.decor)
+	if key then decorOld:Hide() end
+	return faction
+end
+
+
 -- Drift: one small sprite per lane (Data.lua). Each has a looping animation of DRIFT_STEPS short
 -- straight moves that together follow the rim's curve, a gentle spin and a fade in and out. The
 -- game engine plays it: no Lua runs per frame or per pass. Lua only starts and stops lanes when
@@ -264,7 +413,7 @@ path:SetFrameLevel(rim:GetFrameLevel() + 1)
 path:EnableMouse(true)                       -- only for its tooltip; it lies below the map
 local line = path:CreateTexture(nil, "ARTWORK")
 line:SetTexture(ns.MEDIA .. "yeararc")
-path.line, path.icons = line, {}
+path.line, path.icons, path.hd = line, {}, false
 for season, cell in pairs(SEASON_CELLS) do
 	local icon = path:CreateTexture(nil, "OVERLAY", nil, 2)
 	icon:SetTexture(ns.MEDIA .. "seasonicons")
@@ -273,6 +422,19 @@ for season, cell in pairs(SEASON_CELLS) do
 end
 
 local notches = {}
+
+-- The original almanac, timings and hover geometry are unchanged; only
+-- the track and medallions are skinned to match the current HD faction.
+local function SkinYear(faction)
+	local key = faction or false
+	if path.hd == key then return end
+	path.hd = key
+	line:SetTexture(ns.MEDIA .. (faction and ("yeararc_hd_" .. faction) or "yeararc"))
+	for _, icon in pairs(path.icons) do
+		icon:SetTexture(ns.MEDIA .. (faction and ("yearicons_hd_" .. faction) or "seasonicons"))
+	end
+	if faction then line:SetVertexColor(1,1,1) end
+end
 
 -- The stock round border, if this client and the player's UI have one showing.
 local function StockBorder()
@@ -288,6 +450,10 @@ local STOCK_BUTTONS = { "MinimapZoomIn", "MinimapZoomOut", "MiniMapTracking", "M
 	"MiniMapMailFrame", "MiniMapBattlefieldFrame", "MinimapToggleButton" }
 local function RaiseStockButtons()
 	local above = rim:GetFrameLevel() + 2
+	for _, key in ipairs({ "ZoomIn", "ZoomOut" }) do
+		local b = Minimap[key]
+		if type(b) == "table" and b.GetFrameLevel and b:GetFrameLevel() < above then b:SetFrameLevel(above) end
+	end
 	for _, name in ipairs(STOCK_BUTTONS) do
 		local b = _G[name]
 		if type(b) == "table" and b.GetFrameLevel and b:GetFrameLevel() < above then b:SetFrameLevel(above) end
@@ -299,6 +465,9 @@ local function Layout()
 	rim:SetSize(size, size)
 	decor:SetSize(size * DECOR_SCALE, size * DECOR_SCALE)
 	decorOld:SetSize(size * DECOR_SCALE, size * DECOR_SCALE)
+	local winterSize = Minimap:GetWidth() * WINTER_SCALE
+	winter:SetSize(winterSize, winterSize)
+	LayoutWinterSnow(Minimap:GetWidth())
 	LayoutDrift(size)
 	-- the season arc, round the minimap's centre (db.arcX / arcY: /ims nudge)
 	local rm = Minimap:GetWidth() / 2
@@ -331,7 +500,8 @@ local function Notch(i)
 		n:SetVertexColor(1, 0.82, 0.3)
 		notches[i] = n
 	end
-	local px = 0.08 * Minimap:GetWidth()
+	n:SetTexture(ns.MEDIA .. (path.hd and "yearnotch_hd" or "notch"))
+	local px = (path.hd and 0.060 or 0.08) * Minimap:GetWidth()
 	n:SetSize(px, px)
 	return n
 end
@@ -352,13 +522,13 @@ morph:SetScript("OnUpdate", function(self, elapsed)
 	ring:SetVertexColor(shownTint[1], shownTint[2], shownTint[3])
 	local fa, ta = self.fromArc, self.toArc
 	shownArc = { lerp(fa[1], ta[1], e), lerp(fa[2], ta[2], e), lerp(fa[3], ta[3], e) }
-	path.line:SetVertexColor(shownArc[1], shownArc[2], shownArc[3])
+	if not path.hd then path.line:SetVertexColor(shownArc[1], shownArc[2], shownArc[3]) end
 	frost:SetAlpha(lerp(self.fromFrost, self.toFrost, e))
 	decor:SetAlpha(e)
 	decorOld:SetAlpha(1 - e)
 	if p >= 1 then
 		ring:SetVertexColor(to[1], to[2], to[3])
-		path.line:SetVertexColor(ta[1], ta[2], ta[3])
+		if not path.hd then path.line:SetVertexColor(ta[1], ta[2], ta[3]) end
 		frost:SetAlpha(self.toFrost)
 		decor:SetAlpha(1)
 		decorOld:Hide()
@@ -391,7 +561,7 @@ local drawnZone          -- the zone of the last draw: nil until the first draw 
                          -- forming or lifting where you stand fades slowly
 
 local function Draw(s)
-	if not db.show then StopDrift() rim:Hide() return end
+	if not db.show then StopDrift() DrawHD(nil) SkinYear(nil) rim:Hide() return end
 	rim:Show()
 	Layout()
 	RaiseStockButtons()
@@ -415,7 +585,9 @@ local function Draw(s)
 		decor.key = key
 	end
 	decor:SetShown(db.decor)
-	DrawDrift(s)
+	local hdFaction = DrawHD(s)
+	SkinYear(hdFaction)
+	if hdFaction then StopDrift() else DrawDrift(s) end
 
 	if arriving then
 		-- a new land: colour, painting and frost move over together
@@ -430,7 +602,7 @@ local function Draw(s)
 	else
 		shownTint, shownArc = s.tint, arcTint
 		ring:SetVertexColor(s.tint[1], s.tint[2], s.tint[3])
-		path.line:SetVertexColor(arcTint[1], arcTint[2], arcTint[3])
+		if not path.hd then path.line:SetVertexColor(arcTint[1], arcTint[2], arcTint[3]) else path.line:SetVertexColor(1,1,1) end
 		if drawnZone == nil then
 			frost:SetAlpha(frostTarget)      -- after a login or /reload the land is simply there
 		elseif frost:GetAlpha() ~= frostTarget then
@@ -446,12 +618,12 @@ local function Draw(s)
 	for season, icon in pairs(path.icons) do
 		local now = season == s.season
 		icon:SetTexCoord(icon.cell / 4, (icon.cell + 1) / 4, row / 2, (row + 1) / 2)
-		local px = (now and ICON_NOW or ICON_REST) * rm
+		local px = (path.hd and (now and 0.24 or 0.19) or (now and ICON_NOW or ICON_REST)) * rm
 		icon:SetSize(px, px)
 		OnYear(icon, now and s.arc or marks.icons[season])
 		icon:SetDrawLayer("OVERLAY", now and 3 or 2)
-		if icon.SetDesaturated then icon:SetDesaturated(not now) end
-		local v = now and 1 or 0.8
+		if icon.SetDesaturated then icon:SetDesaturated(not now and not path.hd) end
+		local v = now and 1 or (path.hd and 0.67 or 0.8)
 		icon:SetVertexColor(v, v, v)
 		icon:SetAlpha(now and 1 or 0.85)
 	end
@@ -560,6 +732,10 @@ local USAGE = {
 	"/ims frost on | off - the frost on cold mornings",
 	"/ims decor on | off - the painted leaves, blossoms, sun and snow",
 	"/ims drift on | off - snowflakes and leaves drifting along the rim",
+	"/ims art auto | alliance | horde | classic - HD seasonal frame style",
+	"/ims preview spring | summer | autumn | winter | off - preview art only (session)",
+	"/ims motion on | off - toggle environmental and cloth motion",
+	"/ims cloth on | off - toggle the animated pennant only",
 	"/ims time realm | local - which clock decides the morning",
 	"/ims calendar meteorological | astronomical - when the seasons turn (1 December or 21 December for winter)",
 	"/ims nudge <x> <y> - move the season arc by pixels (0 0 resets)",
@@ -600,6 +776,30 @@ local function Command(msg)
 	elseif cmd == "decor" and OnOff(arg) ~= nil then
 		db.decor = OnOff(arg)
 		Print(db.decor and "Seasonal decorations on." or "Seasonal decorations off.")
+	elseif cmd == "art" or cmd == "winter" then
+		if arg ~= "auto" and arg ~= "alliance" and arg ~= "horde" and arg ~= "classic" then
+			Print(("Seasonal art: %s. /ims art auto | alliance | horde | classic"):format(db.winterArt))
+			return
+		end
+		db.winterArt = arg
+		Print("Seasonal art: " .. arg .. ".")
+	elseif cmd == "preview" then
+		if arg == "off" or arg == "auto" then
+			previewSeason = nil
+			Print("Seasonal art follows the calendar again.")
+		elseif EFFECT_FOR[arg] then
+			previewSeason = arg
+			Print("Previewing " .. arg .. " artwork; the year arc still shows today's date.")
+		else
+			Print("/ims preview spring | summer | autumn | winter | off")
+			return
+		end
+	elseif (cmd == "motion" or cmd == "wintermotion") and OnOff(arg) ~= nil then
+		db.winterMotion = OnOff(arg)
+		Print(db.winterMotion and "Seasonal motion on." or "Seasonal motion off.")
+	elseif (cmd == "cloth" or cmd == "wintercloth") and OnOff(arg) ~= nil then
+		db.winterCloth = OnOff(arg)
+		Print(db.winterCloth and "Cloth motion on." or "Cloth motion off.")
 	elseif cmd == "drift" and arg == "test" then
 		-- until the next refresh (a minute at most): every lane big and red, to see where they go.
 		-- Lane 1 stands still, so a missing sprite can be told apart from a broken animation.
