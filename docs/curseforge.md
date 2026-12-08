@@ -25,6 +25,13 @@ what's coming up.
 
 ![Winter in Dun Morogh on the Alliance frame](https://raw.githubusercontent.com/holyc4t/ImmerseMe_Seasons/main/docs/images/winter-hd.png)
 
+## New in 2.0
+
+The minimap's look is new from top to bottom: hand-painted frames for each season and faction
+replace the tinted rim, with a waving pennant and drifting petals, leaves and snow. The old rim is
+gone, and so are `/ims decor` and `/ims art classic`; your other settings carry over. Restart the
+game once after updating, since the new textures don't load on a `/reload`.
+
 ## What it does
 
 - **A frame for every season**: blossoms in spring, green leaves in summer, red leaves and acorns in
