@@ -9,7 +9,7 @@ the season, frosts over on cold mornings, and a metal arc under the minimap show
 the year, with a mark for every festival. Hover the rim for the date, sunrise and sunset, and
 what's coming up.
 
-![Winter on the Alliance frame](docs/images/winter-hd.png)
+![Winter in Dun Morogh on the Alliance frame](docs/images/winter-hd.png)
 
 ## What it does
 
