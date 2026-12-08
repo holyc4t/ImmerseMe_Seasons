@@ -8,8 +8,9 @@ import math
 from PIL import Image
 
 # How much of each faction's frame band (everything outside the map opening) is kept.
-# The Horde painting's iron ring is far heavier than the Alliance's; 0.7 brings it in line.
-SLIM = {"alliance": 1, "horde": 0.7}
+# The Horde painting's iron ring is far heavier than the Alliance's: 0.7 slims it, 1.15 gives the
+# Alliance gold ring a little more weight, so the two read alike.
+SLIM = {"alliance": 1.15, "horde": 0.7}
 SIZE = 1024
 OPENING = SIZE / (448 / 270) / 2   # radius of the map opening in the 1024 px textures (UI.lua)
 GRID = 64  # mesh cells per side; fine enough that the piecewise-bilinear warp is invisible

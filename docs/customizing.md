@@ -76,7 +76,7 @@ py -3 tools/pack_year_art.py
 
 The scripts crop each painting around its measured map opening, so a new painting needs its
 opening's centre and diameter updated in the script. `SLIM` in `tools/frame_warp.py` sets how much
-of each faction's frame band is kept (Horde 0.7); if you change it, move the Horde pennant mesh in
+of each faction's frame band is kept (Horde 0.7, Alliance 1.15); if you change it, move that pennant mesh in
 `WinterCloth.lua` with `frame_warp.target_point` too. `py -3 tools/make_gallery.py` redraws
 `docs/images/seasons-hd.png` from the textures. `pack_year_art.py` draws the metal year arc,
 medallions, notch and particles; its arc geometry must match `UI.lua` (a test checks). The pennant
