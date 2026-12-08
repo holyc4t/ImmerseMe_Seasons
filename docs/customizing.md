@@ -64,3 +64,18 @@ Run `python tools/make_textures.py` (or `py -3` on Windows) to regenerate `Media
 constants at the top of the script must match the ones at the top of `UI.lua`. The paintings live in
 `tools/decor.py`: `SEASONS` for most lands, `SNOWBOUND` for the alpine ones, `drift_atlas` for the
 drifting sprites. New texture files need a full client restart.
+
+The faction frames are paintings, not generated. Their sources are in `tools/art/`; these scripts
+(they need Pillow: `py -3 -m pip install pillow`) turn them into `Media/` textures:
+
+```
+py -3 tools/pack_winter_art.py tools/art/winter_alliance.png tools/art/winter_horde.png
+py -3 tools/pack_season_art.py tools/art
+py -3 tools/pack_year_art.py
+```
+
+The scripts crop each painting around its measured map opening, so a new painting needs its
+opening's centre and diameter updated in the script. `pack_year_art.py` draws the metal year arc,
+medallions, notch and particles; its arc geometry must match `UI.lua` (a test checks). The pennant
+mesh (`GEOMETRY` in `WinterCloth.lua`) is measured on the 1024 px textures, and the particle lanes
+are `SNOW_LANES` and `EFFECTS` in `UI.lua`.

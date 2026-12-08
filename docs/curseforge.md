@@ -3,10 +3,10 @@ CurseForge project page for ImmerseMe: Seasons. Paste everything below the line 
 project's Description (Markdown).
 
   Summary (max 125 characters):
-    The turning year on your minimap: the rim takes the season's colour, frosts on cold mornings and marks the festivals.
+    The turning year on your minimap: a painted faction frame for every season, morning frost and the festivals.
   Main category: Roleplay        License: MIT
   Avatar: docs/images/avatar.png (512x512)
-  Gallery: docs/images/winter.png, seasons.png, seasonarc.png, together.png
+  Gallery: docs/images/winter-hd.png, seasons-hd.png, seasons.png (classic), winter.png (classic), together.png
   Source: https://github.com/holyc4t/ImmerseMe_Seasons
   Issues: https://github.com/holyc4t/ImmerseMe_Seasons/issues
 
@@ -18,25 +18,36 @@ Once the Weather and Geography projects exist, point their links below at their 
 
 **The turning year on your minimap, for roleplayers.**
 
-No new buttons: the minimap's own rim takes the colour of the season, frosts over on cold mornings,
-and a thin arc under the minimap shows where you are in the year, with a mark for every festival.
-Hover the rim for the date, sunrise and sunset, and what's coming up.
+No new buttons: the minimap gets a hand-painted frame in your faction's colours that changes with
+the season, frosts over on cold mornings, and a metal arc under the minimap shows where you are in
+the year, with a mark for every festival. Hover the rim for the date, sunrise and sunset, and
+what's coming up.
 
-![Winter in Dun Morogh](https://raw.githubusercontent.com/holyc4t/ImmerseMe_Seasons/main/docs/images/winter.png)
+![Winter on the Alliance frame](https://raw.githubusercontent.com/holyc4t/ImmerseMe_Seasons/main/docs/images/winter-hd.png)
 
 ## What it does
 
-- **The rim follows the seasons**: green with blossoms in spring, gold in summer, falling leaves in
-  autumn, snow and icicles in winter. Hot lands get a dry season instead of snow.
+- **A frame for every season**: blossoms in spring, green leaves in summer, red leaves and acorns in
+  autumn, snow and icicles in winter. Gold and blue for the Alliance, iron and red for the Horde,
+  picked from your character.
+- **It moves**: your faction's pennant waves, and petals, pollen, leaves or snow drift past the rim.
+  Snowy lands keep their snowfall in spring and autumn.
 - **Frost on cold mornings**, which clears by mid-morning. Dun Morogh is rimed most days; Tanaris never.
-- **The season arc** under the minimap: the year from January to December, today's season, and the
-  festivals (Winter Veil, Hallow's End, Midsummer and the rest). A festival that's on now glows.
+- **The season arc** under the minimap, in your frame's metal: the year from January to December,
+  today's season, and the festivals (Winter Veil, Hallow's End, Midsummer and the rest). A festival
+  that's on now glows.
+- **Hot lands** (Tanaris, Durotar, Stranglethorn...) keep the original tinted rim with a dry season
+  instead of snow, and so do square minimap skins.
 - **Real calendar**: winter starts on 1 December, and everyone running the addon shares the same
   date. Prefer the solstices? `/ims calendar astro` starts winter on 21 December instead.
 - **A tooltip** with the date (*Year 25 after the Dark Portal*), the sun, the frost and the
   festivals ahead.
 
-![The rim through the year](https://raw.githubusercontent.com/holyc4t/ImmerseMe_Seasons/main/docs/images/seasons.png)
+![The frames through the year, Alliance and Horde](https://raw.githubusercontent.com/holyc4t/ImmerseMe_Seasons/main/docs/images/seasons-hd.png)
+
+Prefer the original look? `/ims art classic` brings back the slim tinted rim with painted accents:
+
+![The classic rim through the year](https://raw.githubusercontent.com/holyc4t/ImmerseMe_Seasons/main/docs/images/seasons.png)
 
 ## Commands
 
@@ -46,6 +57,10 @@ Hover the rim for the date, sunrise and sunset, and what's coming up.
 - `/ims arc on|off` - the season arc under the minimap
 - `/ims frost on|off` - morning frost
 - `/ims calendar met|astro` - winter from 1 December (default) or from the solstice
+- `/ims art auto|alliance|horde|classic` - your faction's frame (default), either faction's, or the original rim
+- `/ims preview spring|summer|autumn|winter|off` - try another season's frame for this session
+- `/ims motion on|off` - all animation on or off
+- `/ims cloth on|off` - the waving pennant only
 - `/ims help` - every other command
 
 `/seasons` works too.

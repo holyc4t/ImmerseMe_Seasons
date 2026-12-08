@@ -72,9 +72,35 @@ rim as if you had never reloaded.
 The groups come out of Weather's climates on their own: snowbound zones are rimed almost every
 morning, cold-winter lands (Tirisfal, Mulgore, Elwynn...) on some winter mornings, hot lands never.
 
+## The faction frames
+
+By default (`/ims art auto`) the rim is a painted frame: one 1024 px painting per season and faction,
+eight in all, chosen from your character's faction. `/ims art alliance` or `horde` picks one for
+you; `/ims art classic` turns them off. Every frame has the same round opening, so the map never
+shifts when the season turns.
+
+![The eight frames](images/seasons-hd.png)
+
+- **When it shows:** temperate and snowbound lands, on a round minimap, with decorations on.
+  Hot lands, square minimap skins and `/ims decor off` fall back to the classic rim below.
+- **The pennant** is cut into a small mesh around the flag. A light timer (30 times a second, only
+  while the frame is visible) moves the mesh's corners in a slow sway with a fold running down to the
+  hem. The pole and the ring stay pinned. If the game refuses the mesh, the still painting shows
+  instead. `/ims cloth off` stops it.
+- **Particles:** petals in spring, pollen rising in summer, leaves in autumn, snow in winter, and
+  snow in spring and autumn in snowbound lands. Like the classic drift, the game engine animates
+  them; they run on fixed lanes, so everyone sees the same thing.
+- **Frost** lies over the spring, summer and autumn frames. The winter painting already has its
+  snow, so it gets none.
+- **The season arc** takes the frame's metal (bronze for the Alliance, iron for the Horde), with
+  painted medallions and festival notches. Dates, festivals and the tooltip are unchanged.
+
+`/ims preview <season>` swaps the painting and particles until `/ims preview off` or a `/reload`.
+It never touches the date, the arc's marker, the festivals or the tooltip.
+
 ## The rim
 
-The rim is a separate layer drawn over the minimap's own gold border at partial opacity, so the
+When the faction frames are off (see above), the rim is a separate layer drawn over the minimap's own gold border at partial opacity, so the
 gold reads as tinted. Blizzard's texture is never changed: `/ims hide` just hides the layer. If no
 round border is found (a skinned or square minimap), the layer is drawn at full strength as Seasons'
 own thin ring.
